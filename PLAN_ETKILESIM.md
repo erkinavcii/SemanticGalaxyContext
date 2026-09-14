@@ -118,7 +118,7 @@ birleştir, ardından demo linkini açıp çalıştığını kontrol et (CLAUDE.
 
 ## 3. Faz 1 — Linkten Otomatik Doldurma
 
-### P1.1 `src/enrich.py` link bilgi çıkarıcıyı ekle
+### P1.1 `src/enrich.py` link bilgi çıkarıcıyı ekle ✅ (commit 52757a2, `gelistirme` dalı)
 - **Neden**: Tüm kanalların (form, bot, içe aktarma) ortak motoru. Test edilmiş kod Ek A'da.
 - **Bağımlılık**: yok
 - **Adımlar**:
