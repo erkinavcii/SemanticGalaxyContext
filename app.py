@@ -351,17 +351,21 @@ with tab3:
     if not df.empty:
         edit_data = df.copy()
         edit_data.insert(0, "Sil", False)
-        edited_df = st.data_editor(
-            edit_data[["Sil"] + COLUMNS],
-            num_rows="dynamic", use_container_width=True, key="data_editor",
-            column_config={
-                "Sil": st.column_config.CheckboxColumn("Sil?", width="small"),
-                "Gorsel": st.column_config.ImageColumn("Görsel", width="small"),
-                "Kaynak": st.column_config.TextColumn("Kaynak", disabled=True),
-                "EklenmeTarihi": st.column_config.TextColumn("Tarih", disabled=True),
-            },
-        )
-        if st.button("💾 Değişiklikleri Kaydet"):
+        # Form şart: form olmadan tablodaki son hücre düzenlemesi, Kaydet tıklamasından SONRA sunucuya
+        # ulaşıyor ve dosyaya yazılmıyordu. Formda düzenlemeler butonla birlikte tek seferde gönderilir.
+        with st.form("veri_duzenle_formu"):
+            edited_df = st.data_editor(
+                edit_data[["Sil"] + COLUMNS],
+                num_rows="dynamic", use_container_width=True, key="data_editor",
+                column_config={
+                    "Sil": st.column_config.CheckboxColumn("Sil?", width="small"),
+                    "Gorsel": st.column_config.ImageColumn("Görsel", width="small"),
+                    "Kaynak": st.column_config.TextColumn("Kaynak", disabled=True),
+                    "EklenmeTarihi": st.column_config.TextColumn("Tarih", disabled=True),
+                },
+            )
+            kaydet_tiklandi = st.form_submit_button("💾 Değişiklikleri Kaydet")
+        if kaydet_tiklandi:
             edited_df = edited_df.reset_index(drop=True)
             rows_del = edited_df[edited_df['Sil'] == True]
             if not rows_del.empty:
