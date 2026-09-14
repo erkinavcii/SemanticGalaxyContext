@@ -8,6 +8,8 @@ import os
 import matplotlib.pyplot as plt
 from wordcloud import WordCloud
 
+from src.enrich import canonical_url, detect_source
+
 # --- SAYFA AYARLARI ---
 st.set_page_config(page_title="My Semantic Brain", layout="wide")
 
@@ -58,6 +60,8 @@ def load_stopwords():
 
 # --- 3. VERİ YÖNETİMİ ---
 DATA_FILE = "data.csv"
+# CSV'ye yazılan tek kolon listesi; hesaplanan kolonlar (x, y, z, Benzerlik) asla dosyaya gitmez
+COLUMNS = ["Baslik", "Link", "Aciklama", "Tags", "Kaynak", "Gorsel", "EklenmeTarihi"]
 
 def load_data():
     if not os.path.exists(DATA_FILE):
@@ -75,7 +79,16 @@ def load_data():
         }
         df = pd.DataFrame(data)
         df.to_csv(DATA_FILE, index=False)
-    return pd.read_csv(DATA_FILE)
+    df = pd.read_csv(DATA_FILE)
+    # Eski 4 kolonlu CSV'ler ve yedekler için eksik kolonları tamamla
+    for col in COLUMNS:
+        if col not in df.columns:
+            df[col] = ""
+    extra = ["Link", "Kaynak", "Gorsel", "EklenmeTarihi"]
+    df[extra] = df[extra].fillna("").astype(str)
+    df["Kaynak"] = [k or (detect_source(canonical_url(l)) if canonical_url(l) else "web")
+                    for k, l in zip(df["Kaynak"], df["Link"])]
+    return df[COLUMNS].copy()
 
 df = load_data()
 
@@ -158,11 +171,15 @@ with st.sidebar:
     if st.button("Kaydet"):
         if new_title and new_desc: 
             final_tags = clean_tags(raw_tags)
-            new_data = pd.DataFrame({
-                "Baslik": [new_title], "Link": [new_link], 
-                "Aciklama": [new_desc], "Tags": [final_tags]
-            })
-            new_data.to_csv(DATA_FILE, mode='a', header=False, index=False)
+            new_data = pd.DataFrame([{
+                "Baslik": new_title, "Link": new_link, "Aciklama": new_desc, "Tags": final_tags,
+                "Kaynak": detect_source(canonical_url(new_link)) if canonical_url(new_link) else "web",
+                "Gorsel": "",
+                "EklenmeTarihi": pd.Timestamp.now().strftime("%Y-%m-%d"),
+            }])
+            # mode='a' ile ekleme kolon sayısı değişince CSV'yi bozar; dosyayı tam şemayla yeniden yaz
+            all_rows = pd.concat([load_data(), new_data], ignore_index=True)
+            all_rows[COLUMNS].to_csv(DATA_FILE, index=False)
             
             st.session_state.data_saved = True 
             process_embeddings.clear()
@@ -176,7 +193,7 @@ with st.sidebar:
     st.header("💾 Yedekleme")
     
     if not df.empty:
-        csv = df.to_csv(index=False).encode('utf-8')
+        csv = df[COLUMNS].to_csv(index=False).encode('utf-8')
         st.download_button("📥 Veri Setini İndir (CSV)", csv, 'my_semantic_brain_backup.csv', 'text/csv')
     
     uploaded_file = st.file_uploader("📤 Yedekten Yükle (CSV)", type="csv")
@@ -187,7 +204,10 @@ with st.sidebar:
             required_cols = ["Baslik", "Link", "Aciklama", "Tags"]
             if all(col in uploaded_df.columns for col in required_cols):
                 uploaded_df['Tags'] = uploaded_df['Tags'].fillna("").astype(str).apply(clean_tags)
-                uploaded_df.to_csv(DATA_FILE, index=False)
+                for col in COLUMNS:
+                    if col not in uploaded_df.columns:
+                        uploaded_df[col] = ""
+                uploaded_df[COLUMNS].to_csv(DATA_FILE, index=False)
                 process_embeddings.clear()
                 st.success("✅ Yüklendi! Yenileniyor...")
                 st.rerun()
@@ -332,9 +352,14 @@ with tab3:
         edit_data = df.copy()
         edit_data.insert(0, "Sil", False)
         edited_df = st.data_editor(
-            edit_data[['Sil', 'Baslik', 'Link', 'Aciklama', 'Tags']], 
+            edit_data[["Sil"] + COLUMNS],
             num_rows="dynamic", use_container_width=True, key="data_editor",
-            column_config={"Sil": st.column_config.CheckboxColumn("Sil?", width="small")}
+            column_config={
+                "Sil": st.column_config.CheckboxColumn("Sil?", width="small"),
+                "Gorsel": st.column_config.ImageColumn("Görsel", width="small"),
+                "Kaynak": st.column_config.TextColumn("Kaynak", disabled=True),
+                "EklenmeTarihi": st.column_config.TextColumn("Tarih", disabled=True),
+            },
         )
         if st.button("💾 Değişiklikleri Kaydet"):
             edited_df = edited_df.reset_index(drop=True)
@@ -351,7 +376,7 @@ with tab3:
                 st.error("❌ Hata: Başlık veya Açıklama boş olamaz!")
             else:
                 edited_df['Tags'] = edited_df['Tags'].fillna("").astype(str).apply(clean_tags)
-                edited_df.to_csv(DATA_FILE, index=False)
+                edited_df[COLUMNS].to_csv(DATA_FILE, index=False)
                 process_embeddings.clear()
                 clean_tags.clear()
                 st.success("✅ Güncellendi!")
