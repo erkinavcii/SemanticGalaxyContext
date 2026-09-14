@@ -135,7 +135,7 @@ birleştir, ardından demo linkini açıp çalıştığını kontrol et (CLAUDE.
 
 ---
 
-### P1.2 Veri şemasına `Kaynak`, `Gorsel`, `EklenmeTarihi` kolonlarını ekle
+### P1.2 Veri şemasına `Kaynak`, `Gorsel`, `EklenmeTarihi` kolonlarını ekle ✅ (commit 0e08714 + düzeltme c54c7a0, `gelistirme` dalı)
 - **Neden**: Görsel kartlar, kaynağa göre filtre/renk ve hatırlatma (tarih) için. Geriye dönük uyumlu:
   eski 4 kolonlu CSV'ler ve yedekler açılmaya devam etmeli.
 - **Bağımlılık**: P1.1
@@ -185,6 +185,15 @@ birleştir, ardından demo linkini açıp çalıştığını kontrol et (CLAUDE.
      Yedekten yükleme bloğunda da `uploaded_df.to_csv(...)` öncesine eksik kolonları ekle:
      `for col in COLUMNS: uploaded_df[col] = uploaded_df.get(col, "")`.
   5. `data.csv`'yi elle düzenleme: `load_data` eksik kolonları tamamlar, ilk kayıtta dosya yeni şemayla yazılır.
+  6. *(Uygulama sırasında eklendi)* Yedek indirme `df.to_csv(...)` hesaplanan `x, y, z` kolonlarını da yazıyordu →
+     `df[COLUMNS].to_csv(...)`. `load_data` sonucu `df[COLUMNS].copy()` döner.
+  7. *(Uygulama sırasında bulunan mevcut hata, commit c54c7a0)* ⚠️ **VERİ KAYBI TUZAĞI #3**: Form olmadan
+     `st.data_editor` + `st.button` kullanıldığında, hücreyi düzenleyip hemen Kaydet'e basınca **en son düzenleme
+     dosyaya yazılmıyordu** (tarayıcıda hem yeni hem eski sürümde tekrarlandı). Editör ve kaydet butonu
+     `with st.form("veri_duzenle_formu"):` içinde, buton `st.form_submit_button(...)` olmalı. Bu kalıbı bozma
+     (P2.3'teki editör değişikliği dahil).
+  - *Doğrulama notu*: `AppTest`, Kaydet + `st.rerun()` kalıbında zaman aşımına uğruyor (eski sürümde de); editörden
+    kaydetme kabul kriteri tarayıcıda, izole bir kopya klasörde çalışan sunucuyla doğrulandı.
 - **Kabul kriteri**: (a) Uygulama mevcut 4 kolonlu `data.csv` ile hatasız açılır; (b) yeni kayıt ekleyince
   `data.csv` 7 kolonlu olur, eski kayıtlar durur; (c) Veri Yönetimi'nde bir açıklamayı düzenleyip kaydedince
   `Kaynak`/`Gorsel` silinmez; (d) eski 4 kolonlu bir yedek CSV yüklenebilir; (e) CLAUDE.md'deki smoke test 0 exception.
@@ -583,7 +592,7 @@ streamlit import etmeden) tamamlanmış olmalı.
          st.rerun()
      ```
      - "Kaydet": `get_store().add({... 7 kolon, P1.3'teki sözlük ...})` → `after_write()`.
-     - Veri Yönetimi editörü: `num_rows="fixed"`; mevcut `edited_df = edited_df.reset_index(drop=True)` satırını
+     - Veri Yönetimi editörü: `st.form` içinde kalır (P1.2 adım 7); `num_rows="fixed"`; mevcut `edited_df = edited_df.reset_index(drop=True)` satırını
        **SİL** (index = kayıt kimliği, sıfırlanırsa yanlış kayıt güncellenir). Kaydederken:
        ```python
        archive_ids = edited_df.index[edited_df["Sil"]].tolist()
