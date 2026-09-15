@@ -1,3 +1,5 @@
+import dataclasses
+
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -8,7 +10,7 @@ import os
 import matplotlib.pyplot as plt
 from wordcloud import WordCloud
 
-from src.enrich import canonical_url, detect_source
+from src.enrich import canonical_url, detect_source, enrich
 
 # --- SAYFA AYARLARI ---
 st.set_page_config(page_title="My Semantic Brain", layout="wide")
@@ -119,6 +121,35 @@ else:
 # --- ARAYÜZ ---
 st.title("🧠 My Semantic Brain")
 
+# --- LİNKTEN DOLDURMA ---
+@st.cache_data(ttl=86400, show_spinner=False)
+def cached_enrich(url):
+    return dataclasses.asdict(enrich(url))  # cache_data için düz dict
+
+def fill_from_link():
+    # on_click callback: widget'lar çizilmeden önce çalışır, bu yüzden form alanlarına yazmak güvenli
+    url = st.session_state.get("new_link_input", "").strip()
+    if not url:
+        st.session_state.link_msg = ("warning", "Önce bir link yapıştır.")
+        return
+    with st.spinner("Link okunuyor..."):
+        meta = cached_enrich(url)
+    if not meta["ok"]:
+        cached_enrich.clear()  # başarısız sonuç önbellekte kalmasın, tekrar denenebilsin
+        st.session_state.link_meta = None
+        st.session_state.link_msg = ("warning", f"Bilgi çekilemedi ({meta['error']}). Elle doldurabilirsin.")
+        return
+    st.session_state.link_meta = meta
+    st.session_state.new_link_input = meta["url"]  # takip parametreleri temizlenmiş hali
+    # Sadece BOŞ alanları doldur; kullanıcının yazdığını ezme
+    if not st.session_state.get("new_title_input"):
+        st.session_state.new_title_input = meta["title"]
+    if not st.session_state.get("new_desc_input"):
+        st.session_state.new_desc_input = meta["description"]
+    if meta["tag_candidates"] and not st.session_state.get("new_tags_input"):
+        st.session_state.new_tags_input = ", ".join(meta["tag_candidates"])
+    st.session_state.link_msg = ("success", f"✅ {meta['source']} kaynağından dolduruldu")
+
 # --- SIDEBAR ---
 with st.sidebar:
     st.header("🏷️ Filtrele")
@@ -135,11 +166,20 @@ with st.sidebar:
         st.session_state.new_link_input = ""
         st.session_state.new_desc_input = ""
         st.session_state.new_tags_input = ""
-        st.session_state.data_saved = False 
+        st.session_state.link_meta = None
+        st.session_state.data_saved = False
 
+    st.text_input("Link", key="new_link_input", placeholder="YouTube, Instagram, X, TikTok, GitHub, site...")
+    st.button("🔗 Linkten Doldur", on_click=fill_from_link, use_container_width=True)
+    if st.session_state.get("link_msg"):
+        kind, text = st.session_state.pop("link_msg")
+        getattr(st, kind)(text)
+    preview = st.session_state.get("link_meta")
+    if preview and preview.get("image"):
+        st.image(preview["image"], use_column_width=True)  # Streamlit 1.30 parametresi
     new_title = st.text_input("Başlık", key="new_title_input")
-    new_link = st.text_input("Link", key="new_link_input")
     new_desc = st.text_area("Açıklama", key="new_desc_input")
+    new_link = st.session_state.get("new_link_input", "")
     
     if "new_tags_input" not in st.session_state:
         st.session_state.new_tags_input = ""
@@ -171,10 +211,13 @@ with st.sidebar:
     if st.button("Kaydet"):
         if new_title and new_desc: 
             final_tags = clean_tags(raw_tags)
+            meta = st.session_state.get("link_meta") or {}
+            link = canonical_url(new_link)
             new_data = pd.DataFrame([{
-                "Baslik": new_title, "Link": new_link, "Aciklama": new_desc, "Tags": final_tags,
-                "Kaynak": detect_source(canonical_url(new_link)) if canonical_url(new_link) else "web",
-                "Gorsel": "",
+                "Baslik": new_title, "Link": link, "Aciklama": new_desc, "Tags": final_tags,
+                "Kaynak": detect_source(link) if link else "web",
+                # Görsel sadece linkten doldurulan link hâlâ aynıysa kaydedilir
+                "Gorsel": meta.get("image", "") if meta.get("url") == link else "",
                 "EklenmeTarihi": pd.Timestamp.now().strftime("%Y-%m-%d"),
             }])
             # mode='a' ile ekleme kolon sayısı değişince CSV'yi bozar; dosyayı tam şemayla yeniden yaz
