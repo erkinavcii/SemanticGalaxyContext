@@ -176,7 +176,7 @@ with st.sidebar:
         getattr(st, kind)(text)
     preview = st.session_state.get("link_meta")
     if preview and preview.get("image"):
-        st.image(preview["image"], use_column_width=True)  # Streamlit 1.30 parametresi
+        st.image(preview["image"], width=160)  # sabit genişlik: dikey (reel/TikTok) görseller formu aşağı itmesin
     new_title = st.text_input("Başlık", key="new_title_input")
     new_desc = st.text_area("Açıklama", key="new_desc_input")
     new_link = st.session_state.get("new_link_input", "")
