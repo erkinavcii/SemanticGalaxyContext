@@ -201,7 +201,10 @@ birleştir, ardından demo linkini açıp çalıştığını kontrol et (CLAUDE.
 
 ---
 
-### P1.3 Kenar çubuğuna "🔗 Linkten Doldur" ekle
+### P1.3 Kenar çubuğuna "🔗 Linkten Doldur" ekle ✅ (commit 8b34880 + f74cbdf, `gelistirme` dalı)
+> *Uygulamada plandan farklar*: boş linkte "Önce bir link yapıştır" uyarısı; başarısız okuma `cached_enrich.clear()`
+> ile önbellekten atılır (1 gün boyunca "başarısız" kalmasın); önizleme `st.image(..., width=160)` (dikey
+> reel/TikTok görselleri formu ekranın altına itiyordu, tarayıcıda görüldü).
 - **Neden**: Fazın en yüksek etkili adımı: kullanıcı sadece link yapıştırır.
 - **Bağımlılık**: P1.2
 - **Adımlar**:
