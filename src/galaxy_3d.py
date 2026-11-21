@@ -589,9 +589,12 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     z-index: 20;
   }
   #webgl-fallback.visible { display: flex; }
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     #hint-bar { display: none; }
     #hud-search-wrap { width: 200px; }
+    .mode-btn, .ctrl-btn { padding: 4px 9px; font-size: 11px; }
+    #hud-top-right { top: 86px; }
+    #detail-card { top: 142px; max-height: calc(100% - 192px); }
   }
 </style>
 </head>
@@ -763,11 +766,14 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     isPageHidden = document.hidden;
   });
 
-  // --- 1. Arka Plan Yıldız Tozu (450 nokta, tek draw-call) ---
+  // --- 1. Arka Plan Yıldız Tozu (450 parıldayan yıldız, tek draw-call) ---
+  let bgStarShaderMat = null;
   (function buildStarfield() {
     const count = 450;
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const phases = new Float32Array(count);
     let seed = 1337;
     function rand() {
       seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -781,25 +787,63 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
       pos[i * 3 + 1] = r * Math.cos(ph);
       pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
       const tint = 0.65 + rand() * 0.35;
-      col[i * 3] = tint * 0.85;
+      col[i * 3] = tint * 0.84;
       col[i * 3 + 1] = tint * 0.92;
       col[i * 3 + 2] = tint;
+      sizes[i] = 3.0 + Math.pow(rand(), 1.8) * 5.8;
+      phases[i] = rand() * Math.PI * 2.0;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    const mat = new THREE.PointsMaterial({
-      size: 0.24,
-      vertexColors: true,
+    geo.setAttribute("aBgColor", new THREE.BufferAttribute(col, 3));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+    bgStarShaderMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) },
+        uTime: { value: 0.0 },
+      },
+      vertexShader: [
+        "attribute vec3 aBgColor;",
+        "attribute float aSize;",
+        "attribute float aPhase;",
+        "uniform float uPixelRatio;",
+        "uniform float uTime;",
+        "varying vec3 vColor;",
+        "varying float vTwinkle;",
+        "varying float vSpark;",
+        "void main() {",
+        "  vColor = aBgColor;",
+        "  vTwinkle = 0.52 + 0.48 * sin(uTime * 1.45 + aPhase);",
+        "  vSpark = step(6.3, aSize);",
+        "  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);",
+        "  float dist = max(12.0, -mvPos.z);",
+        "  gl_PointSize = clamp(aSize * uPixelRatio * (34.0 / dist), 2.5, 18.0);",
+        "  gl_Position = projectionMatrix * mvPos;",
+        "}",
+      ].join("\n"),
+      fragmentShader: [
+        "varying vec3 vColor;",
+        "varying float vTwinkle;",
+        "varying float vSpark;",
+        "void main() {",
+        "  vec2 p = (gl_PointCoord - vec2(0.5)) * 2.0;",
+        "  float d = length(p);",
+        "  if (d > 1.0) discard;",
+        "  float dotCore = exp(-d * d * 10.0);",
+        "  float miniCross = (exp(-abs(p.y) * 14.0) * exp(-abs(p.x) * 2.5) + exp(-abs(p.x) * 14.0) * exp(-abs(p.y) * 2.5)) * 0.45 * vSpark;",
+        "  float alpha = clamp((dotCore + miniCross) * (0.28 + 0.45 * vTwinkle), 0.0, 0.85);",
+        "  gl_FragColor = vec4(vColor, alpha);",
+        "}",
+      ].join("\n"),
       transparent: true,
-      opacity: 0.42,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
-    scene.add(new THREE.Points(geo, mat));
+    scene.add(new THREE.Points(geo, bgStarShaderMat));
   })();
 
-  // --- 2. Yıldız Düğümleri (Tek ShaderMaterial Points) ---
+  // --- 2. Yıldız Düğümleri (Tek ShaderMaterial Points — ✦ Işınlı Gerçek Yıldızlar) ---
   const nCount = nodes.length;
   const nodePositions = new Float32Array(Math.max(1, nCount) * 3);
   const nodeColors = new Float32Array(Math.max(1, nCount) * 3);
@@ -820,7 +864,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     nodeColors[i * 3] = c.r;
     nodeColors[i * 3 + 1] = c.g;
     nodeColors[i * 3 + 2] = c.b;
-    nodeSizes[i] = 18.0;
+    nodeSizes[i] = 34.0;
     nodeOpacities[i] = 1.0;
     nodeHighlights[i] = 0.0;
   }
@@ -847,14 +891,16 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
       "varying vec3 vColor;",
       "varying float vOpacity;",
       "varying float vHighlight;",
+      "varying float vTwinkle;",
       "void main() {",
       "  vColor = aColor;",
       "  vOpacity = aOpacity;",
       "  vHighlight = aHighlight;",
+      "  vTwinkle = 0.88 + 0.12 * sin(uTime * 2.1 + position.x * 1.7 + position.y * 2.3);",
       "  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);",
       "  float pulse = 1.0 + 0.09 * aHighlight * sin(uTime * 3.2 + position.x);",
       "  float dist = max(6.0, -mvPos.z);",
-      "  gl_PointSize = clamp((aSize * pulse * uPixelRatio) * (28.0 / dist), 11.0, 92.0);",
+      "  gl_PointSize = clamp((aSize * pulse * uPixelRatio) * (32.0 / dist), 24.0, 140.0);",
       "  gl_Position = projectionMatrix * mvPos;",
       "}",
     ].join("\n"),
@@ -862,15 +908,28 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
       "varying vec3 vColor;",
       "varying float vOpacity;",
       "varying float vHighlight;",
+      "varying float vTwinkle;",
       "void main() {",
-      "  vec2 uv = gl_PointCoord - vec2(0.5);",
-      "  float d = length(uv) * 2.0;",
-      "  if (d > 1.0) discard;",
-      "  float core = exp(-d * d * 18.0);",
-      "  float halo = exp(-d * 3.3) * 0.75;",
-      "  float ring = smoothstep(0.58, 0.49, d) * smoothstep(0.36, 0.45, d) * 0.55 * vHighlight;",
-      "  vec3 col = mix(vColor, vec3(1.0), core * 0.88) + vColor * ring;",
-      "  float alpha = clamp((core + halo + ring) * vOpacity, 0.0, 1.0);",
+      "  vec2 p = (gl_PointCoord - vec2(0.5)) * 2.0;",
+      "  float ax = abs(p.x);",
+      "  float ay = abs(p.y);",
+      "  float d = length(p);",
+      "  float edgeMask = smoothstep(1.0, 0.72, max(ax, ay));",
+      "  float core = exp(-d * d * 24.0);",
+      "  float halo = exp(-d * 3.8) * 0.40;",
+      "  float spikeH = exp(-ay * 17.5) * exp(-ax * 2.0);",
+      "  float spikeV = exp(-ax * 17.5) * exp(-ay * 2.0);",
+      "  float spikesMain = (spikeH + spikeV) * 1.05;",
+      "  vec2 rot = vec2(p.x + p.y, p.x - p.y) * 0.70710678;",
+      "  float diag1 = exp(-abs(rot.y) * 24.0) * exp(-abs(rot.x) * 4.0);",
+      "  float diag2 = exp(-abs(rot.x) * 24.0) * exp(-abs(rot.y) * 4.0);",
+      "  float spikesDiag = (diag1 + diag2) * (0.38 + 0.38 * vHighlight);",
+      "  float starShape = core + halo + (spikesMain + spikesDiag) * edgeMask;",
+      "  float ring = smoothstep(0.60, 0.53, d) * smoothstep(0.45, 0.51, d) * 0.40 * vHighlight;",
+      "  float whiteMix = clamp(core * 0.95 + spikesMain * 0.62 * exp(-d * 2.2), 0.0, 1.0);",
+      "  vec3 col = mix(vColor, vec3(1.0), whiteMix) + vColor * ring;",
+      "  float alpha = clamp((starShape + ring) * vOpacity * vTwinkle, 0.0, 1.0);",
+      "  if (alpha < 0.005) discard;",
       "  gl_FragColor = vec4(col, alpha);",
       "}",
     ].join("\n"),
@@ -971,8 +1030,8 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     const haloGeo = new THREE.BufferGeometry();
     haloGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0], 3));
     haloGeo.setAttribute("aColor", new THREE.Float32BufferAttribute([0.55, 0.85, 1.0], 3));
-    haloGeo.setAttribute("aSize", new THREE.Float32BufferAttribute([28.0], 1));
-    haloGeo.setAttribute("aOpacity", new THREE.Float32BufferAttribute([0.9], 1));
+    haloGeo.setAttribute("aSize", new THREE.Float32BufferAttribute([40.0], 1));
+    haloGeo.setAttribute("aOpacity", new THREE.Float32BufferAttribute([0.92], 1));
     haloGeo.setAttribute("aHighlight", new THREE.Float32BufferAttribute([1.0], 1));
     vectorsGroup.add(new THREE.Points(haloGeo, starShaderMat));
 
@@ -1071,7 +1130,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     const bGeo = new THREE.BufferGeometry();
     bGeo.setAttribute("position", new THREE.Float32BufferAttribute(queryBeacon.pos, 3));
     bGeo.setAttribute("aColor", new THREE.Float32BufferAttribute([1.0, 0.78, 0.22], 3));
-    bGeo.setAttribute("aSize", new THREE.Float32BufferAttribute([28.0], 1));
+    bGeo.setAttribute("aSize", new THREE.Float32BufferAttribute([42.0], 1));
     bGeo.setAttribute("aOpacity", new THREE.Float32BufferAttribute([1.0], 1));
     bGeo.setAttribute("aHighlight", new THREE.Float32BufferAttribute([1.0], 1));
     scene.add(new THREE.Points(bGeo, starShaderMat));
@@ -1171,16 +1230,16 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
       const matchCat = activeCategory === null || n.primary_tag === activeCategory;
       const matchLocal = nodeMatchesLocalSearch(n);
 
-      let size = 17.5;
-      let op = 0.92;
+      let size = 34.0;
+      let op = 0.94;
       let hi = 0.0;
 
       if (n.score !== null && n.score !== undefined) {
-        size = 14.0 + 16.0 * n.score;
+        size = 26.0 + 24.0 * n.score;
         op = 0.25 + 0.75 * Math.min(1.0, n.score * 1.35);
       }
       if (isBeaconTop) {
-        size = Math.max(size, 25.0);
+        size = Math.max(size, 42.0);
         op = 1.0;
         hi = 0.8;
       }
@@ -1193,7 +1252,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
         hi = Math.max(hi, 0.45);
       }
       if (isSelected || isHovered) {
-        size = Math.max(size, 28.0);
+        size = Math.max(size, 46.0);
         op = 1.0;
         hi = 1.0;
       }
@@ -1549,6 +1608,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
 
     const elapsed = clock.getElapsedTime();
     starShaderMat.uniforms.uTime.value = elapsed;
+    if (bgStarShaderMat) bgStarShaderMat.uniforms.uTime.value = elapsed;
 
     if (autoRotate && !isDragging) {
       camState.desiredTheta += 0.0018;

@@ -168,6 +168,8 @@ def test_render_galaxy_html_contains_three_hud_and_xss_protection():
     assert "ShaderMaterial" in html
     assert "ResizeObserver" in html
     assert '].join("\\n")' in html
+    assert "spikesMain" in html
+    assert "vTwinkle" in html
     assert "Takımyıldız" in html
     assert "Yön Vektörleri" in html
     assert "Karma" in html
