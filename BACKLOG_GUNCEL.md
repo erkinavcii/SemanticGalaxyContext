@@ -46,7 +46,7 @@
 ## 3. Mimari Geliştirmeler & Sonraki Özellikler Backlog'u
 
 ### Güvenlik, Mimari & CI (`fable.md` Görev 1–3)
-- [ ] **Canlı demo yönetici parolası (`fable.md` Görev 1)**: `st.secrets` erişiminde `FileNotFoundError` için `try/except` koruması; yalnızca yazma/silme/yedek yükleme işlemlerine kilit (lokalde `secrets.toml` yokken açık).
+- [x] ~~**Canlı demo yönetici parolası (`fable.md` Görev 1)**~~ *(İptal — Kullanıcı kararıyla şifre eklenmeyecek)*
 - [ ] **Tam katman ayrımı (`fable.md` Görev 2)**: Veri ve ML iş mantığının `src/data.py` + `src/engine.py` modüllerine ayrılması; `app.py` içinde yalnızca Streamlit UI ve `@st.cache_*` sarmalayıcılarının bırakılması.
 - [ ] **GitHub Actions CI (`fable.md` Görev 3)**: `.github/workflows/ci.yml` ve `requirements-dev.txt` ile `ruff` + `pytest` çalıştırılması (ağır ML kurulumu olmadan saf mantık testleri).
 

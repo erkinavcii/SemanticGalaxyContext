@@ -284,6 +284,8 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     text-overflow: ellipsis;
     transform: translate3d(-9999px, -9999px, 0);
     transition: opacity 0.14s ease, border-color 0.14s ease;
+    pointer-events: auto;
+    cursor: pointer;
   }
   .star-label.active {
     color: #FFFFFF;
@@ -1109,6 +1111,11 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     const el = document.createElement("div");
     el.className = "star-label";
     el.textContent = nodes[i].title;
+    el.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+    el.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      selectNode(i, true);
+    });
     labelsLayer.appendChild(el);
     labelEls.push(el);
   }
@@ -1374,7 +1381,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
       const sx = (proj.x * 0.5 + 0.5) * w;
       const sy = (-proj.y * 0.5 + 0.5) * h;
       const dist2d = Math.hypot(sx - px, sy - py);
-      if (dist2d <= 24.0) {
+      if (dist2d <= 28.0) {
         const metric = dist2d + proj.z * 6.0;
         if (metric < bestScore) {
           bestScore = metric;
