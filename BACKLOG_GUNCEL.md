@@ -20,7 +20,7 @@
   - [x] Şanslıyım seçiminin yeni manuel aramada sıfırlanması.
 - [x] **Gizli Sekme & Cache Optimizasyonları** ✅:
   - [x] `load_data()` önbellekleme + yazma noktalarında `load_data.clear()`.
-  - [x] Tab 2 (Plotly 3D figürü) ve Tab 4 (analiz verisi + WordCloud görseli) çıktılarının `@st.cache_data` ile önbelleğe alınması.
+  - [x] Tab 2 (Three.js galaksi HTML'i) ve Tab 4 (analiz verisi + WordCloud görseli) çıktılarının `@st.cache_data` ile önbelleğe alınması.
   - [x] `matplotlib` bağımlılığının ve `pyplot` figür üretiminin kaldırılması (`WordCloud.to_array()` + `st.image`).
   - [x] `"✨ Tag Öner"` için etiket vektör önbelleği (`get_tag_vectors`) + güvenli `on_click` callback.
 - [x] **Artımlı Embedding & Sabit UMAP Haritası** ✅:
@@ -32,12 +32,14 @@
 
 ---
 
-## 2. Görselleştirme Kararı (Beklemede)
+## 2. Görselleştirme Kararı (Seçenek B Uygulandı ✅)
 
-> ⏸️ **Kullanıcı kararı bekleniyor** — aşağıdaki iki yaklaşımdan biri seçilecek:
-
-- **Seçenek A — Gelişmiş Kozmik Plotly + Yön Vektörleri / Takımyıldız Toggle**: Mevcut Streamlit + Plotly altyapısı korunarak kozmik tema, yön vektörleri ve takımyıldız katmanı aç/kapa desteği.
-- **Seçenek B — Gömülü Hafif Three.js Galaksi + Yön Vektörleri + Kamera Uçuşu**: Hafif Three.js sahnesi ile yön vektörleri ve seçilen noktaya kamera uçuşu etkileşimi.
+- **Seçenek A — Gelişmiş Kozmik Plotly + Yön Vektörleri / Takımyıldız Toggle**: *(Seçilmedi)*
+- [x] **Seçenek B — Gömülü Hafif Three.js Galaksi + Yön Vektörleri + Kamera Uçuşu** ✅:
+  - Yerel offline paket (`src/assets/three.min.js`, r147 UMD) ve saf Python HTML/veri üreticisi (`src/galaxy_3d.py`) eklendi.
+  - Ağır `UnrealBloomPass` olmadan tek `THREE.Points` + `ShaderMaterial` parlayan yıldızlar ve 450 arka plan yıldız tozu ile 60 FPS WebGL sahnesi kuruldu.
+  - HUD üzerinde 3 anlık görünüm modu (**🌌 Takımyıldız**, **🧭 Yön Vektörleri**, **✨ Karma**), galaksi içi arama + kübik kamera uçuşu (`flyTo`), çakışma önlemeli yüzen etiketler, tıklanabilir kategori lejandı, sağ detay kartı + **En Yakın Semantik Komşular** ve Tab 1 aramasından beslenen **Sorgu Yıldızı (`query_beacon`)** eklendi.
+  - Gizli sekme `ResizeObserver` desteği sağlandı ve `screenshots/` altındaki tüm ekran görüntüleri güncellendi (`03b_galaxy_vectors.png` dahil).
 
 ---
 
@@ -56,8 +58,8 @@
 
 ### Ürün & Galaksi Etkileşim Özellikleri (Sonraki Adımlar)
 - [ ] **Kart küçük resimleri, kaynak filtresi & geriye dönük doldurma (`PLAN_ETKILESIM.md` `P1.4`–`P1.5`)**: Kart önizlemeleri, kaynak bazlı filtre, galakside tekil ana etiket/kaynak renklendirmesi (`fable.md` Görev 6'yı kapsar) ve eski kayıtların linkten tamamlanması.
-- [ ] **Arama ↔ Galaksi senkronizasyonu**: Sorgunun uzayda `"Sorgu Yıldızı"` olarak konumlanması ve top sonuçlara bağlantı ışını çekmesi.
-- [ ] **Yıldıza tıklama → Detay & En Yakın Semantik Komşular paneli**: Seçilen nokta için içerik önizleme ve semantik komşu listesi (`PLAN_ETKILESIM.md` Faz 5).
+- [x] **Arama ↔ Galaksi senkronizasyonu** ✅: Tab 1'deki aktif sorgu `src/galaxy_3d.py` içinde `"Sorgu Yıldızı"` (`query_beacon`) olarak konumlanıp Top-3 sonuca lazer bağı çekiyor.
+- [x] **Yıldıza tıklama → Detay & En Yakın Semantik Komşular paneli** ✅: Three.js HUD içindeki sağ detay kartında içerik önizlemesi, güvenli URL ve tıklanabilir semantik komşu uçuşları eklendi *(Telegram/harici DB entegrasyonu için `PLAN_ETKILESIM.md` Faz 5 devam edecek)*.
 - [ ] **Otomatik kümeleme & bölge isimlendirme**: HDBSCAN/KMeans ile kümelerin çıkarılması ve haritada otomatik bölge etiketleme.
 - [ ] **Kopya (Duplicate) URL & yüksek benzerlik (`> 0.90`) uyarısı**: Kayıt ekleme sırasında aynı URL veya çok yüksek semantik benzerlik için erken uyarı.
 

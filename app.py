@@ -5,10 +5,12 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+import streamlit.components.v1 as components
 from sentence_transformers import SentenceTransformer
 from wordcloud import WordCloud
 
 from src.enrich import canonical_url, detect_source, enrich
+from src.galaxy_3d import prepare_galaxy_payload, render_galaxy_html
 from src.search_core import (
     build_embedding_texts,
     clean_tags,
@@ -143,6 +145,7 @@ def _invalidate_data_caches():
     process_embeddings.clear()
     clean_tags_cached.clear()
     get_tag_vectors.clear()
+    build_galaxy_html.clear()
 
 
 df = load_data()
@@ -187,13 +190,17 @@ else:
 
 # --- 5. ÖNBELLEKLİ GÖRSELLEŞTİRME & ANALİZ YARDIMCILARI ---
 @st.cache_data
-def build_galaxy_figure(
+def build_galaxy_html(
     coords_tuple: tuple[tuple[float, float, float], ...],
     titles_tuple: tuple[str, ...],
     descs_tuple: tuple[str, ...],
     links_tuple: tuple[str, ...],
     tags_tuple: tuple[str, ...],
-):
+    sources_tuple: tuple[str, ...],
+    filtered_embeddings: np.ndarray,
+    query_text: str = "",
+    query_scores_tuple: tuple[float, ...] | None = None,
+) -> str:
     plot_df = pd.DataFrame(
         {
             "x": [c[0] for c in coords_tuple],
@@ -203,39 +210,21 @@ def build_galaxy_figure(
             "Aciklama": list(descs_tuple),
             "Link": list(links_tuple),
             "Tags": list(tags_tuple),
+            "Kaynak": list(sources_tuple),
         }
     )
-    fig = px.scatter_3d(
+    q_scores = (
+        np.array(query_scores_tuple, dtype=np.float32)
+        if query_scores_tuple is not None
+        else None
+    )
+    payload = prepare_galaxy_payload(
         plot_df,
-        x="x",
-        y="y",
-        z="z",
-        color="Tags",
-        hover_name="Baslik",
-        hover_data={
-            "Aciklama": True,
-            "Link": True,
-            "Tags": True,
-            "x": False,
-            "y": False,
-            "z": False,
-        },
-        template="plotly_dark",
-        opacity=0.9,
+        filtered_embeddings,
+        query_text=query_text,
+        query_scores=q_scores,
     )
-    fig.update_layout(
-        paper_bgcolor="#0E1117",
-        plot_bgcolor="#0E1117",
-        scene=dict(
-            xaxis=dict(visible=False),
-            yaxis=dict(visible=False),
-            zaxis=dict(visible=False),
-            bgcolor="#0E1117",
-        ),
-        margin=dict(l=0, r=0, b=0, t=10),
-        legend=dict(yanchor="top", y=0.9, xanchor="left", x=0.1),
-    )
-    return fig
+    return render_galaxy_html(payload)
 
 
 @st.cache_data
@@ -520,14 +509,19 @@ with tab1:
     if "search_query_input" not in st.session_state:
         st.session_state.search_query_input = ""
 
-    col_search, col_lucky = st.columns([5, 1])
+    col_search, col_lucky = st.columns([4.2, 1.4])
 
     with col_search:
         search_query = st.text_input("Akıllı Arama", key="search_query_input")
 
     with col_lucky:
         st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
-        st.button("🎲 Şanslıyım", on_click=pick_lucky_callback, args=(filtered_df,))
+        st.button(
+            "🎲 Şanslıyım",
+            on_click=pick_lucky_callback,
+            args=(filtered_df,),
+            use_container_width=True,
+        )
 
     col_thresh, _ = st.columns([2, 4])
     with col_thresh:
@@ -636,14 +630,41 @@ with tab2:
                 use_container_width=True,
             )
 
-        fig = build_galaxy_figure(
-            tuple(zip(filtered_df["x"].astype(float), filtered_df["y"].astype(float), filtered_df["z"].astype(float))),
+        active_galaxy_query = (
+            search_query.strip()
+            if (query_text_for_model and "Benzerlik" in df.columns)
+            else ""
+        )
+        filtered_indices = filtered_df.index.to_numpy()
+        filtered_emb = (
+            embeddings[filtered_indices]
+            if embeddings.size > 0
+            else np.empty((0, 0), dtype=np.float32)
+        )
+        q_scores_tuple = (
+            tuple(float(v) for v in df.loc[filtered_df.index, "Benzerlik"])
+            if active_galaxy_query
+            else None
+        )
+
+        galaxy_html = build_galaxy_html(
+            tuple(
+                zip(
+                    filtered_df["x"].astype(float),
+                    filtered_df["y"].astype(float),
+                    filtered_df["z"].astype(float),
+                )
+            ),
             tuple(filtered_df["Baslik"].astype(str)),
             tuple(filtered_df["Aciklama"].astype(str)),
             tuple(filtered_df["Link"].astype(str)),
             tuple(filtered_df["Tags"].astype(str)),
+            tuple(filtered_df["Kaynak"].astype(str)),
+            filtered_emb,
+            query_text=active_galaxy_query,
+            query_scores_tuple=q_scores_tuple,
         )
-        st.plotly_chart(fig, use_container_width=True, theme=None)
+        components.html(galaxy_html, height=680, scrolling=False)
     else:
         st.write("Veri yok.")
 
