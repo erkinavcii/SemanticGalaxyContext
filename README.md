@@ -23,10 +23,11 @@
 </details>
 
 <details>
-<summary>🌌 3D Semantik Galaksi</summary>
+<summary>🌌 3D Semantik Galaksi (Three.js — Takımyıldız & Yön Vektörleri)</summary>
 
-![3D Görselleştirme](screenshots/03_galaxy_3d.png)
-*UMAP ile 3D uzayda interaktif görselleştirme*
+![3D Görselleştirme — Takımyıldız](screenshots/03_galaxy_3d.png)
+![3D Görselleştirme — Yön Vektörleri](screenshots/03b_galaxy_vectors.png)
+*Hafif Three.js WebGL sahnesi: Takımyıldız, Yön Vektörleri ve Karma modları, kamera uçuşu ve semantik komşu kartı*
 </details>
 
 <details>
@@ -56,21 +57,21 @@
 ## ✨ Özellikler (v0.6)
 
 ### 🔍 Akıllı Arama
-- ✅ **Semantik arama**: Natural language query ("müzik yapan robotlar")
+- ✅ **Hibrit arama**: Çok dilli semantik kosinüs benzerliği + `Baslik` / `Tags` / `Aciklama` leksikal desteği
 - ✅ **Tag filtresi**: Multi-select, AND/OR logic toggle
-- ✅ **Hybrid search**: Tag + semantik kombinasyonu
-- ✅ **Progress bars**: Benzerlik skorları ile görsel feedback
+- ✅ **Alaka rozetleri & eşik**: Gerçek skora dayalı `🟢 Çok İlgili` / `🟡 İlgili` / `⚪ Zayıf` rozetleri ve minimum alaka filtresi
+- ✅ **Linkten otomatik doldurma**: YouTube, X, TikTok, Spotify, GitHub, Reddit ve OpenGraph sayfalarından başlık/açıklama/görsel/etiket çekme
 
-###🌌 Görselleştirme
-- ✅ **3D galaksi**: Plotly interactive, dark mode
-- ✅ **Dinamik filtreleme**: Seçili tag'lere göre 3D harita güncellenir
-- ✅ **Hover detaylar**: Başlık, açıklama, tag bilgileri
+### 🌌 Görselleştirme
+- ✅ **Hafif Three.js 3D Galaksi (WebGL)**: Offline/CDN-bağımsız `three.min.js` + tek shader draw-call ile parlayan yıldızlar
+- ✅ **3 Görünüm Modu**: `🌌 Takımyıldız` (384D komşuluk çizgileri), `🧭 Yön Vektörleri` (merkezden yön okları + referans küresi), `✨ Karma`
+- ✅ **Kamera uçuşu & detay kartı**: Tıklanan yıldıza veya semantik komşusuna yumuşak kamera uçuşu (`fly-to`), tıklanabilir kategori lejandı ve Sorgu Yıldızı
 
-### ☁️ İleri Seviye Analitik (YENİ - v0.6)
-- ✅ **Word Cloud**: Tag ve açıklama analizi
+### ☁️ İleri Seviye Analitik
+- ✅ **Word Cloud**: Tag ve açıklama analizi (`matplotlib`'siz hızlı `st.image` çıktısı)
 - ✅ **Pie Chart**: Top 10 dağılımı (donut style)
 - ✅ **Bar Chart**: Frekans sıralaması
-- ✅ **Stop Words**: Türkçe etkisiz kelime filtresi
+- ✅ **Stop Words**: Türkçe + temel İngilizce etkisiz kelime filtresi
 - ✅ **Kaynak seçimi**: "Etiketler" veya "Açıklamalar" analizi
 
 ### 🛠️ Veri Yönetimi
@@ -82,9 +83,9 @@
 
 ### 🧠 ML Pipeline
 - ✅ **sentence-transformers**: paraphrase-multilingual-MiniLM-L12-v2 model (384D, Türkçe destekli)
-- ✅ **Tag-aware embeddings**: Description + tags birlikte
-- ✅ **UMAP**: 384D → 3D konumlama
-- ✅ **Cosine similarity**: Semantik benzerlik
+- ✅ **Başlık + İçerik + Tag embedding**: Başlık, açıklama ve etiketler birlikte encode edilir
+- ✅ **Artımlı önbellek**: Yalnızca yeni/değişen kayıtlar encode edilir; mevcut harita noktalarının konumları korunur
+- ✅ **UMAP & PCA fallback**: 384D → 3D kosinüs UMAP (`N<5` için güvenli PCA fallback)
 
 ---
 
@@ -93,8 +94,8 @@
 ```
 Backend: Python 3.10+, pandas, scikit-learn
 ML/NLP: sentence-transformers, UMAP
-Frontend: Streamlit, Plotly
-Analytics: WordCloud, matplotlib
+Frontend: Streamlit, Three.js (WebGL), Plotly (Analitik)
+Analytics: WordCloud
 Storage: CSV (lightweight, portable)
 ```
 
@@ -127,7 +128,7 @@ http://localhost:8501
 ### Gereksinimler
 - Python 3.10+
 - 4GB RAM
-- İnternet (ilk çalıştırmada model indirimi, ~80MB)
+- İnternet (ilk çalıştırmada çok dilli model indirimi, ~470MB)
 
 ---
 
@@ -151,9 +152,9 @@ Etiketler: ai, ses, tool
 - Sistem: "music", "audio", "production" içeren tüm benzer içerikler
 
 ### 3. 3D Galaksi (Tab 2)
-- Fare ile döndür/zoom
-- Benzer içerikler yakında
-- Renk = Tag kategorisi
+- `Takımyıldız`, `Yön Vektörleri` ve `Karma` modları arasında tek tıkla geçiş
+- Yıldıza veya HUD aramasına tıklayarak yumuşak kamera uçuşu (`fly-to`) ve En Yakın Semantik Komşular inceleme
+- Kategori lejandına tıklayarak ilgili kümeyi vurgulama
 
 ### 4. Analitik (Tab 4) ✨ YENİ
 **Kaynak Seçimi:**
@@ -299,6 +300,7 @@ Telif bildirimini koruduğun sürece kişisel ve ticari olarak özgürce kullana
 - [sentence-transformers](https://www.sbert.net/)
 - [UMAP](https://umap-learn.readthedocs.io/)
 - [Streamlit](https://streamlit.io/)
+- [Three.js](https://threejs.org/)
 - [Plotly](https://plotly.com/)
 - [WordCloud](https://github.com/amueller/word_cloud)
 

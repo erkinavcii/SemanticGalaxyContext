@@ -1,7 +1,7 @@
 # 📸 Semantic Galaxy - Ekran Görüntüleri
 
-> **Versiyon**: v0.8.1  
-> **Tarih**: 5 Aralık 2025
+> **Güncel durum**: Three.js 3B Semantik Galaksi + Hibrit Arama + Artımlı Embedding  
+> **Kaynak**: Canlı Streamlit uygulamasından güncellenmiş ekran görüntüleri
 
 ## 🎯 Uygulama Özellikleri
 
@@ -9,11 +9,9 @@
 ![Ana Arama](01_main_search.png)
 
 **Özellikler:**
-- Akıllı semantik arama çubuğu
-- Arama sonuçları st.info kutularında
-- Tag badge'leri ile kategorileme
-- Progress bar ile skor gösterimi
-- "Daha Fazla Göster" pagination butonu
+- Hibrit semantik + leksikal arama (`Baslik` + `Aciklama` + `Tags`)
+- Gerçek kosinüs/hibrit skora dayalı alaka rozetleri (`🟢 Çok İlgili`, `🟡 İlgili`, `⚪ Zayıf`) ve minimum alaka eşiği kaydırıcısı
+- Sidebar'da `🔗 Linkten Doldur`, `✨ Tag Öner` ve `AND/OR` etiket filtresi
 
 ---
 
@@ -21,29 +19,27 @@
 ![Şanslı Buton](02_lucky_button.png)
 
 **Özellikler:**
-- Rastgele bookmark keşfi (Google tarzı)
-- Seçilen içeriğin başlığı arama kutusuna otomatik yazar
-- Semantik olarak benzer içerikleri gösterir
-- Session state ile kalıcı seçim
-- Serendipity (şansa dayalı keşif) deneyimi
+- Rastgele bookmark keşfi (`🎲 Şanslıyım`)
+- Seçilen kaydın başlığını arama kutusuna yerleştirip açıklamasından semantik olarak en benzer kayıtları getirir
+- Manuel yeni arama yapıldığında otomatik sıfırlanır
 
 ---
 
-### 3️⃣ 3D Semantik Galaksi
-![3D Galaksi](03_galaxy_3d.png)
+### 3️⃣ 3D Semantik Galaksi (Takımyıldız & Yön Vektörleri)
+![3D Galaksi — Takımyıldız](03_galaxy_3d.png)
+
+![3D Galaksi — Yön Vektörleri ve Yıldız Detayı](03b_galaxy_vectors.png)
 
 **Özellikler:**
-- Plotly ile interaktif 3D scatter plot
-- x, y, z konumları UMAP ile hesaplanır
-- Renkler tag'lere göre kategorik
-- Hover ile bookmark detayları
-- Dark mode tema
-- Filtreli görselleştirme (sidebar tag seçimiyle)
+- **Hafif Three.js (WebGL)** sahnesi (`src/assets/three.min.js`, CDN-bağımsız/offline)
+- **3 anlık görünüm modu**: `🌌 Takımyıldız` (384D semantik komşu bağları), `🧭 Yön Vektörleri` (merkezden uzanan vektör ışınları + 3B ok uçları + referans küresi), `✨ Karma`
+- **Yumuşak kamera uçuşu (`fly-to`)**: Yıldıza veya sağdaki **En Yakın Semantik Komşular** listesindeki bir komşuya tıklandığında kamera hedefe süzülür
+- **Akıllı HUD**: Galaksi içi anlık arama, tıklanabilir kategori lejandı, çakışma önlemeli yüzen etiketler, Tab 1 aramasından beslenen Sorgu Yıldızı
 
 **Teknik:**
-- SentenceTransformer (all-MiniLM-L6-v2)
-- UMAP dimension reduction (384D → 3D)
-- Tag-aware embeddings (Açıklama + Tags combined)
+- `SentenceTransformer` (`paraphrase-multilingual-MiniLM-L12-v2`, 384D)
+- Artımlı embedding önbelleği (`.cache/embeddings_cache.npz`) + sabit UMAP (`n>=5`, `metric="cosine"`) / PCA (`n<5`) 3B projeksiyon
+- Tek `ShaderMaterial` `Points` draw-call ile 60 FPS yıldız parıltısı (ağır post-processing BloomPass olmadan)
 
 ---
 
@@ -51,12 +47,8 @@
 ![Veri Yönetimi](04_data_management.png)
 
 **Özellikler:**
-- Excel-like st.data_editor
-- Inline düzenleme (her hücre editlenebilir)
-- Checkbox ile toplu/tekli silme
-- Otomatik tag normalizasyonu
-- Boş değer validasyonu
-- Kaydet butonu ile CSV'ye yazar
+- Excel-like `st.data_editor` (`st.form` ile son hücre kaybı olmadan toplu kayıt)
+- Checkbox ile toplu/tekli silme, otomatik tag normalizasyonu (`clean_tags`), boş değer doğrulaması
 
 ---
 
@@ -64,27 +56,9 @@
 ![Analytics](05_analytics.png)
 
 **Özellikler:**
-- Word Cloud (Tagler veya Açıklamalar)
-- Türkçe stopwords temizliği
-- Top 10 Pie Chart (Donut style)
-- Top 10 Bar Chart (Horizontal)
-- 2 kolonlu layout
-- Dark mode uyumlu renkler (turbo colormap)
-- Memory leak fix (plt.close)
-
-**Analiz Kaynağı Seçimi:**
-- 📊 Etiketler: Genel kategorileri gösterir
-- 📝 Açıklamalar: İçerik detaylarını analiz eder
-
----
-
-## 🎨 Tasarım Prensipleri
-
-1. **Dark Mode First**: Tüm UI dark mode optimize
-2. **Minimalist**: Gereksiz elementler yok, sade ve temiz
-3. **Türkçe Öncelikli**: Arayüz tamamen Türkçe
-4. **Streamlit Native**: Platform'un güçlü yanlarını kullanır
-5. **Performans**: Cache'leme ile hızlı (embeddings, stopwords, tag cleaning)
+- Word Cloud (`Etiketler` veya `Açıklamalar` kaynağı) — `matplotlib` bağımlılığı olmadan doğrudan `st.image` ile dark-mode render
+- Türkçe + temel İngilizce stopword temizliği
+- Top 10 Donut Pie Chart & Horizontal Bar Chart (Plotly dark mode)
 
 ---
 
@@ -92,32 +66,11 @@
 
 **Frontend:**
 - Streamlit 1.30.0
-- Plotly 5.18.0 (3D grafik, charts)
-- Matplotlib 3.8.2 + WordCloud 1.9.3
+- Three.js r147 (3B WebGL Semantik Galaksi)
+- Plotly 5.18.0 (Analitik grafikler)
+- WordCloud 1.9.4
 
 **Backend/ML:**
-- SentenceTransformer 2.2.2 (all-MiniLM-L6-v2)
-- UMAP 0.5.5 (dimension reduction)
-- Scikit-learn 1.3.2 (cosine similarity)
-
-**Data:**
-- Pandas 2.1.4
-- CSV persistence
-- Session state management
-
----
-
-## 📊 Demo Akışı
-
-Bu ekran görüntüleri şu user flow'u gösterir:
-
-1. **Arama** → Kullanıcı "ai" diye arar
-2. **Şanslıyım** → Rastgele bir bookmark seçer, benzerlerini gösterir
-3. **3D Galaksi** → Tüm bookmark'lar semantic space'te görselleştirilir
-4. **Veri Yönetimi** → Kullanıcı yeni kayıt ekler veya mevcutları düzenler
-5. **Analiz** → En çok kullanılan tagleri ve kelimeleri görür
-
----
-
-**🎉 Tüm özellikler production-ready!**  
-**Sonraki Adımlar:** [FUTURISTIC_UPDATES_2025.md](../FUTURISTIC_UPDATES_2025.md)
+- SentenceTransformer 5.1.2 (`paraphrase-multilingual-MiniLM-L12-v2`, 384D)
+- UMAP 0.5.5 (`metric="cosine"`) + Scikit-learn 1.3.2 (küçük veri PCA fallback)
+- NumPy 1.26.2 + Pandas 2.1.4 + Requests 2.32.5

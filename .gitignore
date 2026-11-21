@@ -39,3 +39,7 @@ desktop.ini
 # Temporary files
 *.tmp
 *.bak
+
+# Embedding & UMAP cache
+.cache/
+*.joblib
