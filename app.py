@@ -11,6 +11,14 @@ from wordcloud import WordCloud
 from src.duplicates import find_duplicate_link, find_similar
 from src.enrich import canonical_url, detect_source, enrich
 from src.galaxy_3d import prepare_galaxy_payload, render_galaxy_html
+from src.recall import (
+    DURUM_ARSIV,
+    DURUMLAR,
+    build_recall_frame,
+    ensure_recall_columns,
+    pick_for_recall,
+    recall_id,
+)
 from src.search_core import (
     build_embedding_texts,
     clean_tags,
@@ -94,7 +102,20 @@ def get_tag_vectors(tags_tuple: tuple[str, ...], active_model_name: str) -> np.n
 # --- 3. VERİ YÖNETİMİ ---
 DATA_FILE = "data.csv"
 # CSV'ye yazılan tek kolon listesi; hesaplanan kolonlar (x, y, z, Benzerlik) asla dosyaya gitmez
-COLUMNS = ["Baslik", "Link", "Aciklama", "Tags", "Kaynak", "Gorsel", "EklenmeTarihi"]
+COLUMNS = [
+    "Baslik",
+    "Link",
+    "Aciklama",
+    "Tags",
+    "Kaynak",
+    "Gorsel",
+    "EklenmeTarihi",
+    "SonGosterim",
+    "HatirlamaSayisi",
+    "Durum",
+]
+# "Bugün Hatırla" günü kullanıcının saat dilimine göre döner (sunucu UTC olabilir)
+APP_TZ = "Europe/Istanbul"
 
 
 @st.cache_data
@@ -137,7 +158,7 @@ def load_data():
         k or (detect_source(canonical_url(link)) if canonical_url(link) else "web")
         for k, link in zip(raw_df["Kaynak"], raw_df["Link"])
     ]
-    return raw_df[COLUMNS].copy()
+    return ensure_recall_columns(raw_df)[COLUMNS].copy()
 
 
 def _invalidate_data_caches():
@@ -360,6 +381,130 @@ def refit_galaxy_callback():
     process_embeddings.clear()
 
 
+# --- BUGÜN HATIRLA ---
+def _today_str() -> str:
+    return pd.Timestamp.now(tz=APP_TZ).strftime("%Y-%m-%d")
+
+
+def _update_record(rid: str, make_updates) -> bool:
+    """Kimliği verilen kaydı CSV'de günceller. make_updates(satır) -> {kolon: değer}."""
+    rows = load_data()
+    ids = [recall_id(b, lk) for b, lk in zip(rows["Baslik"], rows["Link"])]
+    if rid not in ids:
+        st.session_state.recall_msg = ("warning", "Kayıt bulunamadı; liste yenilendi.")
+        return False
+    label = rows.index[ids.index(rid)]
+    for col, value in make_updates(rows.loc[label]).items():
+        rows.loc[label, col] = value
+    ensure_recall_columns(rows)[COLUMNS].to_csv(DATA_FILE, index=False)
+    _invalidate_data_caches()
+    return True
+
+
+def recall_remembered_callback(rid: str, title: str):
+    def updates(row):
+        return {"HatirlamaSayisi": int(row["HatirlamaSayisi"]) + 1, "SonGosterim": _today_str()}
+
+    if _update_record(rid, updates):
+        st.session_state.recall_msg = ("success", f"✅ {title}: hatırlandı, daha seyrek sorulacak.")
+
+
+def recall_archive_callback(rid: str, title: str):
+    def updates(_row):
+        return {"Durum": DURUM_ARSIV, "SonGosterim": _today_str()}
+
+    if _update_record(rid, updates):
+        st.session_state.recall_msg = ("info", f"🗄️ {title} arşivlendi. Veri Yönetimi'nden geri alabilirsin.")
+
+
+def recall_note_callback(rid: str, title: str):
+    note_key = f"recall_note_{rid}"
+    note = str(st.session_state.get(note_key, "")).strip()
+    if not note:
+        st.session_state.recall_msg = ("warning", "Önce notu yaz.")
+        return
+
+    def updates(row):
+        current = str(row["Aciklama"]).strip()
+        return {"Aciklama": f"{current} {note}".strip(), "SonGosterim": _today_str()}
+
+    if _update_record(rid, updates):
+        st.session_state[note_key] = ""
+        st.session_state.recall_msg = ("success", f"✏️ {title}: not açıklamaya eklendi.")
+
+
+def render_recall_section(data: pd.DataFrame):
+    """Liste sekmesinin üstünde günün 3 kaydını ve aksiyonlarını gösterir."""
+    if data.empty:
+        return
+    today = _today_str()
+    frame = build_recall_frame(data)
+    handled_today = data["SonGosterim"] == today
+    remaining = max(0, 3 - int(handled_today.sum()))
+    picks = pick_for_recall(
+        frame[~handled_today],
+        k=remaining,
+        now=pd.Timestamp.now(tz="UTC"),
+        seed=int(today.replace("-", "")),
+    )
+
+    with st.expander("🧠 Bugün Hatırla", expanded=True):
+        if st.session_state.get("recall_msg"):
+            kind, text = st.session_state.pop("recall_msg")
+            getattr(st, kind)(text)
+        if picks.empty:
+            st.write(
+                "Bugünlük hatırlanacak kayıt kalmadı. 🎉"
+                if handled_today.any()
+                else "Hatırlanacak kayıt yok."
+            )
+        for idx in picks.index:
+            row = data.loc[idx]
+            rid = frame.loc[idx, "id"]
+            title = str(row["Baslik"])
+            desc = str(row["Aciklama"]).strip()
+            safe_url = safe_display_url(row["Link"])
+            link_md = f" · [aç]({safe_url})" if safe_url else ""
+            st.markdown(f"**{title}**{link_md}  \n{desc or '_Açıklama yok_'}")
+            if len(desc) < 20:
+                st.caption("Bu neydi? Kısa bir not eklersen arama ve galaksi daha iyi eşleştirir.")
+            col_ok, col_archive, col_note, col_note_btn = st.columns([1.3, 1.1, 2.4, 1.2])
+            with col_ok:
+                st.button(
+                    "✅ Hatırladım",
+                    key=f"recall_ok_{rid}",
+                    on_click=recall_remembered_callback,
+                    args=(rid, title),
+                    width="stretch",
+                )
+            with col_archive:
+                st.button(
+                    "🗄️ Arşivle",
+                    key=f"recall_archive_{rid}",
+                    on_click=recall_archive_callback,
+                    args=(rid, title),
+                    width="stretch",
+                )
+            with col_note:
+                st.text_input(
+                    "Not",
+                    key=f"recall_note_{rid}",
+                    placeholder="Bu neydi? Kısa not...",
+                    label_visibility="collapsed",
+                )
+            with col_note_btn:
+                st.button(
+                    "✏️ Not ekle",
+                    key=f"recall_note_btn_{rid}",
+                    on_click=recall_note_callback,
+                    args=(rid, title),
+                    width="stretch",
+                )
+            st.divider()
+        if handled_today.any():
+            st.caption(f"Bugün {int(handled_today.sum())} kayıt ele alındı.")
+
+
 # --- SIDEBAR ---
 with st.sidebar:
     st.header("🏷️ Filtrele")
@@ -370,6 +515,7 @@ with st.sidebar:
         placeholder="Tümünü Göster",
     )
     use_and_logic = st.checkbox("Sadece tüm etiketleri içerenleri getir (AND)", value=False)
+    show_archived = st.checkbox("🗄️ Arşivdekileri de göster", value=False)
 
     st.divider()
 
@@ -462,7 +608,10 @@ with st.sidebar:
                             "Kaynak": detect_source(link) if link else "web",
                             # Görsel sadece linkten doldurulan link hâlâ aynıysa kaydedilir
                             "Gorsel": meta.get("image", "") if meta.get("url") == link else "",
-                            "EklenmeTarihi": pd.Timestamp.now().strftime("%Y-%m-%d"),
+                            "EklenmeTarihi": pd.Timestamp.now(tz=APP_TZ).strftime("%Y-%m-%d"),
+                            "SonGosterim": "",
+                            "HatirlamaSayisi": 0,
+                            "Durum": "hazir",
                         }
                     ]
                 )
@@ -509,6 +658,7 @@ with st.sidebar:
                         k or (detect_source(canonical_url(link)) if canonical_url(link) else "web")
                         for k, link in zip(uploaded_df["Kaynak"], uploaded_df["Link"])
                     ]
+                    uploaded_df = ensure_recall_columns(uploaded_df)
                     uploaded_df[COLUMNS].to_csv(DATA_FILE, index=False)
                     _invalidate_data_caches()
                     st.success("✅ Yüklendi! Yenileniyor...")
@@ -521,6 +671,8 @@ with st.sidebar:
 
 # --- ANA FİLTRELEME ---
 filtered_df = df.copy()
+if not show_archived:
+    filtered_df = filtered_df[filtered_df["Durum"] != DURUM_ARSIV]
 if selected_tags:
     def check_tags(row_tags):
         row_tag_list = [t.strip() for t in str(row_tags).split(",") if t.strip()]
@@ -538,6 +690,7 @@ tab1, tab2, tab3, tab4 = st.tabs(
 )
 
 with tab1:
+    render_recall_section(df)
     if "lucky_selection" not in st.session_state:
         st.session_state.lucky_selection = None
     if "search_query_input" not in st.session_state:
@@ -721,6 +874,9 @@ with tab3:
                     "Gorsel": st.column_config.ImageColumn("Görsel", width="small"),
                     "Kaynak": st.column_config.TextColumn("Kaynak", disabled=True),
                     "EklenmeTarihi": st.column_config.TextColumn("Tarih", disabled=True),
+                    "SonGosterim": st.column_config.TextColumn("Son Hatırlatma", disabled=True),
+                    "HatirlamaSayisi": st.column_config.NumberColumn("Hatırlandı", disabled=True),
+                    "Durum": st.column_config.SelectboxColumn("Durum", options=list(DURUMLAR), required=True),
                 },
             )
             kaydet_tiklandi = st.form_submit_button("💾 Değişiklikleri Kaydet")
@@ -747,6 +903,7 @@ with tab3:
                 edited_df["Tags"] = (
                     edited_df["Tags"].fillna("").astype(str).apply(clean_tags_cached)
                 )
+                edited_df = ensure_recall_columns(edited_df)
                 edited_df[COLUMNS].to_csv(DATA_FILE, index=False)
                 _invalidate_data_caches()
                 st.success("✅ Güncellendi!")
