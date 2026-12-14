@@ -278,9 +278,15 @@ uygulama Ekle ekranını linkle açar ve `/enrich` önizlemesini otomatik getiri
 
 **M4.5 Çevrimdışı ve hata durumu**: Son liste ve son "Bugün Hatırla" yerel önbellekte; ağ yokken liste ve
 leksikal (başlık/etiket) arama çalışır, ekleme kuyruğa alınır ve bağlantı gelince gönderilir.
+✅ Yapıldı: `mobile/lib/src/offline/`. Sıra açılışta, uygulama öne gelince ve "Şimdi gönder" ile gider;
+aynı link zaten varsa kayıt düşülür, "çok benzer" uyarısında yine de kaydedilir (eklerken görülemedi),
+diğer redler sırada hatasıyla bekler. Kayıt ayrıntısı da önbellekten açılır (komşular olmadan).
 
 **M4.6 Günlük bildirim**: `flutter_local_notifications` ile kullanıcının seçtiği saatte (varsayılan 20:00,
 Europe/Istanbul) "Bugün hatırlanacak 3 kayıt var" bildirimi; dokununca Bugün Hatırla açılır. Sunucu push'u yok.
+✅ Yapıldı: `mobile/lib/src/notifications/daily_reminder.dart`, Ayarlar'da aç/kapa ve saat, varsayılan kapalı
+(açınca izin istenir). Bildirim önceden kurulduğu için kayıt sayısı metinde yok: "Eski kayıtlarından birkaçı
+seni bekliyor." Tam zamanlı alarm izni istenmez, Android birkaç dakika kaydırabilir. Saat dilimi telefondan.
 
 **M4.7 Testler ve CI**: Widget testleri (Ara, Ekle akışı sahte API ile); `mobile/**` değişince CI'da
 `flutter analyze` + `flutter test`.

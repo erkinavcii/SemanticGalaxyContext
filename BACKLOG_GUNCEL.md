@@ -67,7 +67,7 @@
 - [x] **M1 Katman ayrımı + ONNX encoder** ✅: `src/data.py`, `src/engine.py`, `src/onnx_encoder.py`; CI karşılaştırmasında fp32 torch ile birebir, int8 sırayı kaydırdığı için varsayılan fp32.
 - [x] **M2 FastAPI (`api/`)** ✅: arama, kayıt, Bugün Hatırla, galaksi uçları, `src/store.py` (CSV/Supabase); `enrich.py` iç ağ engeli.
 - [ ] **M3 Supabase taşıma + VPS yayını**: dosyalar hazır (`api/Dockerfile`, `deploy/`, `supabase/schema.sql`, `scripts/migrate_csv.py`); VPS'e kurulum M0 kararlarını bekliyor *(proje sahibi)*.
-- [ ] **M4 Flutter uygulama (`mobile/`)**: paylaş menüsü, arama, ekleme, Bugün Hatırla, WebView galaksi. Galaksi köprüsü (`GalaxyBridge`, pinch) ✅.
+- [ ] **M4 Flutter uygulama (`mobile/`)**: paylaş menüsü, arama, ekleme, Bugün Hatırla, WebView galaksi. Galaksi köprüsü (`GalaxyBridge`, pinch) ✅. Uygulama, çevrimdışı önbellek + ekleme sırası (M4.5) ve günlük hatırlatma (M4.6) kodda, CI'da APK derleniyor ✅; cihaz testi bekliyor *(proje sahibi)*.
 - [ ] **M5 Cihaz testi + APK**, **M6 Dokümantasyon**.
 - Not: Telegram botu (P2.4–P2.5) M-K1 ile yapılmayacak.
 

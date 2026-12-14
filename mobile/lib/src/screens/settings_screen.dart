@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../config.dart';
+import '../notifications/daily_reminder.dart';
+import '../offline/add_queue.dart';
 import '../util/share_text.dart';
 import '../widgets.dart';
 
@@ -65,6 +67,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _save() async {
     if (!await _test()) return;
+    final old = ref.read(configProvider);
+    if (old.baseUrl.isNotEmpty && old.baseUrl != _draft.baseUrl) {
+      // Başka sunucuya geçildi: eski sunucunun önbellekteki listesi gösterilmesin.
+      await ref.read(offlineStoreProvider).clearCache();
+    }
     await ref.read(configProvider.notifier).save(_draft);
     if (!mounted) return;
     showMessage(context, 'Kaydedildi');
@@ -112,8 +119,59 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ]),
           if (_status != null) ...[const SizedBox(height: 12), Text(_status!)],
+          const Divider(height: 40),
+          const _ReminderSection(),
         ]),
       ),
     );
+  }
+}
+
+/// Günlük hatırlatma: aç/kapa ve saat.
+class _ReminderSection extends ConsumerWidget {
+  const _ReminderSection();
+
+  Future<void> _toggle(BuildContext context, WidgetRef ref, bool on) async {
+    final ok = await ref.read(reminderProvider.notifier).setEnabled(on);
+    if (!context.mounted) return;
+    if (!ok) {
+      showMessage(context, 'Bildirim izni verilmedi. Telefonun ayarlarından açabilirsin.');
+    } else if (on) {
+      showMessage(context, 'Her gün ${ref.read(reminderProvider).saatMetni} civarı hatırlatacağım.');
+    }
+  }
+
+  Future<void> _pickTime(BuildContext context, WidgetRef ref) async {
+    final s = ref.read(reminderProvider);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: s.saat, minute: s.dakika),
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked != null) await ref.read(reminderProvider.notifier).setTime(picked.hour, picked.minute);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(reminderProvider);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Günlük hatırlatma'),
+        subtitle: const Text('Her gün Bugün Hatırla listesi için bildirim'),
+        value: s.acik,
+        onChanged: (v) => _toggle(context, ref, v),
+      ),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        enabled: s.acik,
+        title: const Text('Saat'),
+        trailing: Text(s.saatMetni, style: Theme.of(context).textTheme.titleMedium),
+        onTap: () => _pickTime(context, ref),
+      ),
+    ]);
   }
 }

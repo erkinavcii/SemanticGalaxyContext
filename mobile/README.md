@@ -10,7 +10,19 @@ uygulama yalnızca adres + token ile konuşur. Plan: `PLAN_MOBIL.md` Faz M4.
 - **Bugün Hatırla**: günün 3 kaydı; Hatırladım / Not ekle / Arşivle; açıklaması kısa kayıtlarda "Bu neydi?"
 - **Galaksi**: sunucunun Three.js sahnesi WebView'de; aramadaki sorgu Sorgu Yıldızı olur, yıldıza dokununca kayıt açılır
 - **Kayıt**: link, en yakın 5 kayıt, düzenle, arşivle
-- **Ayarlar**: API adresi ve token (token Android Keystore'da)
+- **Ayarlar**: API adresi ve token (token Android Keystore'da), günlük hatırlatma (aç/kapa, saat)
+
+## Çevrimdışı
+
+Son liste ve son "Bugün Hatırla" telefonda saklanır. İnternet yokken liste, kayıt ayrıntısı ve kelimeyle arama
+çalışır (anlam araması sunucu ister); üstte "Çevrimdışı" şeridi görünür. Eklenen kayıt sıraya alınır ve
+uygulama açılınca ya da öne gelince gönderilir; Ara ekranındaki banttan "Şimdi gönder" de denebilir.
+Sunucunun reddettiği kayıt hatasıyla sırada bekler, banttan silinebilir.
+
+## Günlük hatırlatma
+
+Ayarlar'dan açılır (izin o an istenir), varsayılan 20:00. Bildirim telefonda kurulur, sunucuya bir şey gitmez;
+dokununca Bugün Hatırla açılır. Tam zamanlı alarm izni istenmediği için birkaç dakika kayabilir.
 
 ## Paylaş menüsü
 
@@ -32,5 +44,4 @@ Yerel API: repo kökünde `API_TOKEN=deneme DATA_BACKEND=csv uvicorn api.main:ap
 ## Açık işler
 
 - Paket adı geçici: `com.erkinavcii.semantic_galaxy` (stüdyo adı belli olunca değişecek)
-- Çevrimdışı önbellek ve ekleme kuyruğu (M4.5), günlük bildirim (M4.6)
 - Sürüm imzası ve Play yüklemesi (M5) *(proje sahibi)*

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import 'src/config.dart';
+import 'src/notifications/daily_reminder.dart';
 import 'src/router.dart';
 import 'src/util/share_text.dart';
 import 'src/widgets.dart';
@@ -12,10 +13,25 @@ import 'src/widgets.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final config = await ConfigRepository().load();
-  runApp(ProviderScope(
-    overrides: [configProvider.overrideWith(() => ConfigNotifier(config))],
-    child: const SemanticGalaxyApp(),
-  ));
+  final reminder = await ReminderNotifier.load();
+  final scheduler = LocalReminderScheduler();
+  final container = ProviderContainer(overrides: [
+    configProvider.overrideWith(() => ConfigNotifier(config)),
+    reminderProvider.overrideWith(() => ReminderNotifier(reminder)),
+    reminderSchedulerProvider.overrideWithValue(scheduler),
+  ]);
+  void openRecall() => container.read(routerProvider).go('/hatirla');
+  try {
+    await scheduler.init(onTap: openRecall);
+    // Saat dilimi ya da uygulama güncellendiyse bildirimi yeniden kur.
+    await scheduler.apply(reminder);
+    if (await scheduler.launchedFromReminder()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => openRecall());
+    }
+  } on Object catch (e) {
+    debugPrint('Hatırlatma kurulamadı: $e');
+  }
+  runApp(UncontrolledProviderScope(container: container, child: const SemanticGalaxyApp()));
 }
 
 class SemanticGalaxyApp extends ConsumerStatefulWidget {
