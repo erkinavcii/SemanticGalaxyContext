@@ -62,6 +62,15 @@
 - [ ] **Günlük/akşam hatırlatma döngüsü (`PLAN_ETKILESIM.md` Faz 3, `P3.1`–`P3.3`)** — web tarafı ✅ (commit 99ace1f), bot tarafı (`bot/recall_jobs.py`) bekliyor: Eksik notlar için `"Bu neydi?"` tamamlama akışı ve günlük hatırlatma (`src/recall.py`, `bot/recall_jobs.py`, `"🧠 Bugün Hatırla"`).
 - [ ] **Toplu içe aktarma (`PLAN_ETKILESIM.md` Faz 4, `P4.1`–`P4.2`)**: Instagram kaydedilenler JSON ve tarayıcı yer imleri HTML/JSON içe aktarma (`src/bookmarks_html.py`).
 
+### Mobil Sürüm (`PLAN_MOBIL.md`, Faz M)
+- [ ] **M0 Kararlar**: VPS, alan adı ve Supabase ücretsiz katman koşulları *(proje sahibi)*.
+- [ ] **M1 Katman ayrımı + ONNX int8 encoder**: `src/data.py`, `src/engine.py`, `src/onnx_encoder.py` + torch/ONNX skor karşılaştırması.
+- [ ] **M2 FastAPI (`api/`)**: arama, kayıt, Bugün Hatırla, galaksi uçları; `enrich.py` iç ağ engeli (zorunlu).
+- [ ] **M3 Supabase taşıma + VPS yayını** (Docker + Caddy).
+- [ ] **M4 Flutter uygulama (`mobile/`)**: paylaş menüsü, arama, ekleme, Bugün Hatırla, WebView galaksi.
+- [ ] **M5 Cihaz testi + APK**, **M6 Dokümantasyon**.
+- Not: Telegram botu (P2.4–P2.5) M-K1 ile yapılmayacak.
+
 ### Ürün & Galaksi Etkileşim Özellikleri (Sonraki Adımlar)
 - [ ] **Kart küçük resimleri, kaynak filtresi & geriye dönük doldurma (`PLAN_ETKILESIM.md` `P1.4`–`P1.5`)**: Kart önizlemeleri, kaynak bazlı filtre, galakside tekil ana etiket/kaynak renklendirmesi (`fable.md` Görev 6'yı kapsar) ve eski kayıtların linkten tamamlanması.
 - [x] **Arama ↔ Galaksi senkronizasyonu** ✅: Tab 1'deki aktif sorgu `src/galaxy_3d.py` içinde `"Sorgu Yıldızı"` (`query_beacon`) olarak konumlanıp Top-3 sonuca lazer bağı çekiyor.

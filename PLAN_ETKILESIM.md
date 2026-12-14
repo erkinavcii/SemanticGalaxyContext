@@ -84,6 +84,8 @@ işe yaramaz. Sıra: **yakalama → zenginleştirme → hatırlatma → RAG**.
 **K8 — Kendi mobil uygulaması ve Chrome eklentisi yok (şimdilik).** Telefonun paylaş menüsü → Telegram ve
 masaüstünde Telegram Desktop'a paylaşma, aynı işi sıfır maliyet ve sıfır mağaza süreciyle görür. Eklenti ancak
 Telegram akışı pratikte yetersiz kalırsa (Faz 5).
+> **Revize edildi (14 Ara 2026)**: `PLAN_MOBIL.md` M-K1 ile kendi Flutter Android uygulaması yapılıyor; paylaş
+> menüsü doğrudan uygulamaya gelir ve Telegram botu (P2.4–P2.5) yapılmaz.
 
 ---
 

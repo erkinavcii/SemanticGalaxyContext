@@ -7,6 +7,8 @@ herkese açık demo Streamlit Cloud'da.
 ## Dokümanlar: hangisi geçerli?
 1. `CLAUDE.md`: çalışma kuralları (bu dosya)
 2. `PLAN_ETKILESIM.md`: özellik planı (Faz 1-5, K1-K8 kararları). Çelişkide en üstün plan dokümanı.
+   `PLAN_MOBIL.md`: mobil sürüm planı (Faz M, M-K1–M-K9). Mobil konularında `PLAN_ETKILESIM.md`'den önce gelir;
+   K8'i revize eder.
 3. `BACKLOG_GUNCEL.md`: güncel iş listesi; `fable.md`: teknik borç backlog'u (Görev 1-8)
 4. `FUTURISTIC_UPDATES_2025.md`, `RoadmapAlternative2025.md`, `FUTURE_VISION.md`, `IMPLEMENTATION_PLAN.md`,
    `TASK_PROGRESS.md`, `PROJECT_CONTEXT.txt`, `modelkullanımıneden.md`: **arşiv / fikir havuzu**.
