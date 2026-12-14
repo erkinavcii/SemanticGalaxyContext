@@ -8,6 +8,7 @@ import streamlit as st
 from sentence_transformers import SentenceTransformer
 from wordcloud import WordCloud
 
+from src.duplicates import find_duplicate_link, find_similar
 from src.enrich import canonical_url, detect_source, enrich
 from src.galaxy_3d import prepare_galaxy_payload, render_galaxy_html
 from src.search_core import (
@@ -380,6 +381,8 @@ with st.sidebar:
         st.session_state.new_desc_input = ""
         st.session_state.new_tags_input = ""
         st.session_state.link_meta = None
+        st.session_state.pop("similar_warning", None)
+        st.session_state.pop("similar_ack", None)
         st.session_state.data_saved = False
 
     st.text_input(
@@ -412,33 +415,65 @@ with st.sidebar:
 
     raw_tags = st.text_input("Etiketler (ai, ses)", key="new_tags_input")
 
+    # Çok benzer kayıt uyarısı yalnızca aynı başlık/açıklama için geçerli; metin değişince kaybolur
+    form_signature = (new_title, new_desc)
+    similar_ack = False
+    pending_warning = st.session_state.get("similar_warning")
+    if pending_warning and pending_warning[0] == form_signature:
+        st.warning(pending_warning[1])
+        similar_ack = st.checkbox("Benzerine rağmen kaydet", key="similar_ack")
+
     if st.button("Kaydet"):
         if new_title and new_desc:
             final_tags = clean_tags_cached(raw_tags)
             meta = st.session_state.get("link_meta") or {}
             link = canonical_url(new_link)
-            new_data = pd.DataFrame(
-                [
-                    {
-                        "Baslik": new_title,
-                        "Link": link,
-                        "Aciklama": new_desc,
-                        "Tags": final_tags,
-                        "Kaynak": detect_source(link) if link else "web",
-                        # Görsel sadece linkten doldurulan link hâlâ aynıysa kaydedilir
-                        "Gorsel": meta.get("image", "") if meta.get("url") == link else "",
-                        "EklenmeTarihi": pd.Timestamp.now().strftime("%Y-%m-%d"),
-                    }
-                ]
-            )
-            # mode='a' ile ekleme kolon sayısı değişince CSV'yi bozar; dosyayı tam şemayla yeniden yaz
-            all_rows = pd.concat([load_data(), new_data], ignore_index=True)
-            all_rows[COLUMNS].to_csv(DATA_FILE, index=False)
+            current_rows = load_data()
+            dup_pos = find_duplicate_link(current_rows["Link"].tolist(), link) if link else None
 
-            st.session_state.data_saved = True
-            _invalidate_data_caches()
-            st.success("Eklendi!")
-            st.rerun()
+            similar = []
+            if dup_pos is None and not similar_ack and embeddings.size > 0:
+                new_text = build_embedding_texts(
+                    pd.DataFrame([{"Baslik": new_title, "Aciklama": new_desc, "Tags": final_tags}])
+                )[0]
+                new_vec = model.encode([new_text], normalize_embeddings=True)
+                similar = find_similar(embeddings, np.asarray(new_vec)[0])
+
+            if dup_pos is not None:
+                st.error(
+                    f"Bu link zaten kayıtlı: **{current_rows.iloc[dup_pos]['Baslik']}**. "
+                    "Değiştirmek için Veri Yönetimi sekmesini kullan."
+                )
+            elif similar:
+                names = ", ".join(f"{df.iloc[i]['Baslik']} ({score:.2f})" for i, score in similar)
+                st.session_state.similar_warning = (
+                    form_signature,
+                    f"Çok benzer kayıt var: {names}. Yine de eklemek için kutuyu işaretleyip tekrar Kaydet'e bas.",
+                )
+                st.rerun()
+            else:
+                new_data = pd.DataFrame(
+                    [
+                        {
+                            "Baslik": new_title,
+                            "Link": link,
+                            "Aciklama": new_desc,
+                            "Tags": final_tags,
+                            "Kaynak": detect_source(link) if link else "web",
+                            # Görsel sadece linkten doldurulan link hâlâ aynıysa kaydedilir
+                            "Gorsel": meta.get("image", "") if meta.get("url") == link else "",
+                            "EklenmeTarihi": pd.Timestamp.now().strftime("%Y-%m-%d"),
+                        }
+                    ]
+                )
+                # mode='a' ile ekleme kolon sayısı değişince CSV'yi bozar; dosyayı tam şemayla yeniden yaz
+                all_rows = pd.concat([current_rows, new_data], ignore_index=True)
+                all_rows[COLUMNS].to_csv(DATA_FILE, index=False)
+
+                st.session_state.data_saved = True
+                _invalidate_data_caches()
+                st.success("Eklendi!")
+                st.rerun()
         else:
             st.warning("Başlık ve Açıklama zorunludur!")
 
