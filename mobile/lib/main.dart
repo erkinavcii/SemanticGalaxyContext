@@ -1,0 +1,83 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:receive_sharing_intent/receive_sharing_intent.dart';
+
+import 'src/config.dart';
+import 'src/router.dart';
+import 'src/util/share_text.dart';
+import 'src/widgets.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final config = await ConfigRepository().load();
+  runApp(ProviderScope(
+    overrides: [configProvider.overrideWith(() => ConfigNotifier(config))],
+    child: const SemanticGalaxyApp(),
+  ));
+}
+
+class SemanticGalaxyApp extends ConsumerStatefulWidget {
+  const SemanticGalaxyApp({super.key, this.listenToShares = true});
+
+  /// Testlerde paylaşım eklentisi devre dışı bırakılır.
+  final bool listenToShares;
+
+  @override
+  ConsumerState<SemanticGalaxyApp> createState() => _SemanticGalaxyAppState();
+}
+
+class _SemanticGalaxyAppState extends ConsumerState<SemanticGalaxyApp> {
+  StreamSubscription<List<SharedMediaFile>>? _shareSub;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.listenToShares) _listenToShares();
+  }
+
+  /// Android paylaş menüsü: başka uygulamadan gelen metindeki linkle Ekle ekranını açar.
+  void _listenToShares() {
+    final sharing = ReceiveSharingIntent.instance;
+    _shareSub = sharing.getMediaStream().listen(_handleShared, onError: (_) {});
+    sharing.getInitialMedia().then((files) {
+      _handleShared(files);
+      sharing.reset();
+    }).catchError((_) {});
+  }
+
+  void _handleShared(List<SharedMediaFile> files) {
+    final text = files
+        .where((f) => f.type == SharedMediaType.text || f.type == SharedMediaType.url)
+        .map((f) => f.path)
+        .join(' ')
+        .trim();
+    if (text.isEmpty) return;
+    final url = extractUrl(text);
+    final params = {
+      'paylas': '1',
+      'link': ?url,
+      'baslik': sharedTitle(text, url),
+    };
+    ref.read(routerProvider).push(Uri(path: '/ekle', queryParameters: params).toString());
+  }
+
+  @override
+  void dispose() {
+    _shareSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      title: 'Semantic Galaxy',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      darkTheme: buildTheme(),
+      themeMode: ThemeMode.dark,
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}
