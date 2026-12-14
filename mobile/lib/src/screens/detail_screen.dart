@@ -7,6 +7,7 @@ import '../api/models.dart';
 import '../config.dart';
 import '../state.dart';
 import '../util/share_text.dart';
+import '../offline/offline_widgets.dart';
 import '../widgets.dart';
 
 class DetailScreen extends ConsumerWidget {
@@ -121,6 +122,11 @@ class DetailScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(detailProvider(id))),
         data: (d) => ListView(padding: const EdgeInsets.all(16), children: [
+          if (d.cevrimdisi)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: OfflineNotice('Çevrimdışı: kayıt önbellekten, yakın kayıtlar bağlantı gelince.'),
+            ),
           Text(d.kayit.baslik, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 8),
           if (d.kayit.link.isNotEmpty)

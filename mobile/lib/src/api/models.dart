@@ -53,12 +53,34 @@ class Bookmark {
         benzerlik: (j['benzerlik'] as num?)?.toDouble(),
         buNeydi: (j['bu_neydi'] ?? false) as bool,
       );
+
+  /// Çevrimdışı önbellek için (fromJson ile aynı anahtarlar).
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'baslik': baslik,
+        'link': link,
+        'aciklama': aciklama,
+        'tags': tags,
+        'kaynak': kaynak,
+        'gorsel': gorsel,
+        'eklenme_tarihi': eklenmeTarihi,
+        'son_gosterim': sonGosterim,
+        'hatirlama_sayisi': hatirlamaSayisi,
+        'durum': durum,
+        'skor': ?skor,
+        'rozet': ?rozet,
+        'benzerlik': ?benzerlik,
+        'bu_neydi': buNeydi,
+      };
 }
 
 class BookmarkDetail {
-  BookmarkDetail(this.kayit, this.komsular);
+  BookmarkDetail(this.kayit, this.komsular, {this.cevrimdisi = false});
   final Bookmark kayit;
   final List<Bookmark> komsular;
+
+  /// Sunucuya ulaşılamadı; kayıt önbellekten, komşular yok.
+  final bool cevrimdisi;
 
   factory BookmarkDetail.fromJson(Map<String, dynamic> j) => BookmarkDetail(
         Bookmark.fromJson(j),
@@ -69,10 +91,16 @@ class BookmarkDetail {
 }
 
 class BookmarkPage {
-  BookmarkPage(this.toplam, this.kayitlar, this.etiketler);
+  BookmarkPage(this.toplam, this.kayitlar, this.etiketler, {this.cevrimdisi = false, this.kaydedilme});
   final int toplam;
   final List<Bookmark> kayitlar;
   final List<String> etiketler;
+
+  /// Sunucuya ulaşılamadı; liste önbellekten.
+  final bool cevrimdisi;
+
+  /// Önbelleğin ne zaman kaydedildiği (yalnızca çevrimdışıyken dolu).
+  final DateTime? kaydedilme;
 
   factory BookmarkPage.fromJson(Map<String, dynamic> j) => BookmarkPage(
         (j['toplam'] ?? 0) as int,
@@ -81,13 +109,22 @@ class BookmarkPage {
             .toList(),
         ((j['etiketler'] ?? const []) as List).map((e) => '$e').toList(),
       );
+
+  Map<String, dynamic> toJson() => {
+        'toplam': toplam,
+        'kayitlar': [for (final b in kayitlar) b.toJson()],
+        'etiketler': etiketler,
+      };
 }
 
 class RecallDay {
-  RecallDay(this.gun, this.kayitlar, this.bugunEleAlinan);
+  RecallDay(this.gun, this.kayitlar, this.bugunEleAlinan, {this.cevrimdisi = false});
   final String gun;
   final List<Bookmark> kayitlar;
   final int bugunEleAlinan;
+
+  /// Sunucuya ulaşılamadı; bugünün listesi önbellekten.
+  final bool cevrimdisi;
 
   factory RecallDay.fromJson(Map<String, dynamic> j) => RecallDay(
         (j['gun'] ?? '') as String,
@@ -96,6 +133,12 @@ class RecallDay {
             .toList(),
         (j['bugun_ele_alinan'] ?? 0) as int,
       );
+
+  Map<String, dynamic> toJson() => {
+        'gun': gun,
+        'kayitlar': [for (final b in kayitlar) b.toJson()],
+        'bugun_ele_alinan': bugunEleAlinan,
+      };
 }
 
 /// `/enrich` yanıtı (src/enrich.py LinkMeta).
@@ -149,6 +192,9 @@ class ApiException implements Exception {
   List<Bookmark> get benzerler => ((ek['benzerler'] ?? const []) as List)
       .map((e) => Bookmark.fromJson(e as Map<String, dynamic>))
       .toList();
+
+  /// İnternet yok ya da sunucuya ulaşılamıyor.
+  bool get baglantiYok => kod == 'baglanti';
 
   @override
   String toString() => mesaj;

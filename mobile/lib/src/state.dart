@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api/models.dart';
 import 'config.dart';
+import 'offline/add_queue.dart';
+import 'offline/offline_store.dart';
 
 /// Arama ekranındaki seçimler. Galaksi aynı sorguyu "Sorgu Yıldızı" olarak gösterir.
 class SearchFilter {
@@ -49,26 +51,79 @@ class RevisionNotifier extends Notifier<int> {
 final revisionProvider = NotifierProvider<RevisionNotifier, int>(RevisionNotifier.new);
 
 /// Liste (etiketlerle birlikte). Arama kutusu boşken gösterilir.
-final bookmarkPageProvider = FutureProvider<BookmarkPage>((ref) {
+/// Filtresiz liste her başarılı yüklemede önbelleğe yazılır; bağlantı yoksa
+/// önbellekteki liste (etiket filtresi cihazda uygulanarak) gösterilir.
+final bookmarkPageProvider = FutureProvider<BookmarkPage>((ref) async {
   ref.watch(revisionProvider);
   final f = ref.watch(searchFilterProvider);
-  return ref.watch(apiClientProvider).list(tags: f.tags, and: f.and);
+  final store = ref.watch(offlineStoreProvider);
+  try {
+    final page = await ref.watch(apiClientProvider).list(tags: f.tags, and: f.and);
+    if (f.tags.isEmpty) await store.saveList(page);
+    return page;
+  } on ApiException catch (e) {
+    if (!e.baglantiYok) rethrow;
+    final cached = await store.loadList();
+    if (cached == null) rethrow;
+    final items = filterByTags(cached.kayitlar, f.tags, and: f.and);
+    return BookmarkPage(items.length, items, cached.etiketler,
+        cevrimdisi: true, kaydedilme: cached.kaydedilme);
+  }
 });
+
+/// Arama sonucu; çevrimdışıysa sonuçlar önbellekteki listede kelime eşleşmesidir.
+class SearchResults {
+  const SearchResults(this.kayitlar, {this.cevrimdisi = false});
+  final List<Bookmark> kayitlar;
+  final bool cevrimdisi;
+}
 
 /// Arama sonuçları. Sorgu boşsa boş liste.
-final searchResultsProvider = FutureProvider<List<Bookmark>>((ref) {
+final searchResultsProvider = FutureProvider<SearchResults>((ref) async {
   ref.watch(revisionProvider);
   final f = ref.watch(searchFilterProvider);
-  if (f.query.isEmpty) return Future.value(const []);
-  return ref.watch(apiClientProvider).search(f.query, tags: f.tags, and: f.and, minSkor: f.minSkor);
+  if (f.query.isEmpty) return const SearchResults([]);
+  try {
+    final items = await ref
+        .watch(apiClientProvider)
+        .search(f.query, tags: f.tags, and: f.and, minSkor: f.minSkor);
+    return SearchResults(items);
+  } on ApiException catch (e) {
+    if (!e.baglantiYok) rethrow;
+    final cached = await ref.watch(offlineStoreProvider).loadList();
+    if (cached == null) rethrow;
+    return SearchResults(localSearch(cached.kayitlar, f.query, tags: f.tags, and: f.and),
+        cevrimdisi: true);
+  }
 });
 
-final recallProvider = FutureProvider<RecallDay>((ref) {
+final recallProvider = FutureProvider<RecallDay>((ref) async {
   ref.watch(revisionProvider);
-  return ref.watch(apiClientProvider).recallToday();
+  final store = ref.watch(offlineStoreProvider);
+  try {
+    final day = await ref.watch(apiClientProvider).recallToday();
+    await store.saveRecall(day);
+    return day;
+  } on ApiException catch (e) {
+    if (!e.baglantiYok) rethrow;
+    return await store.loadRecall() ?? (throw e);
+  }
 });
 
-final detailProvider = FutureProvider.family<BookmarkDetail, String>((ref, id) {
+/// Kayıt ayrıntısı; çevrimdışıysa önbellekteki listeden (komşular olmadan).
+final detailProvider = FutureProvider.family<BookmarkDetail, String>((ref, id) async {
   ref.watch(revisionProvider);
-  return ref.watch(apiClientProvider).get(id);
+  try {
+    return await ref.watch(apiClientProvider).get(id);
+  } on ApiException catch (e) {
+    if (!e.baglantiYok) rethrow;
+    final store = ref.watch(offlineStoreProvider);
+    final pools = [(await store.loadList())?.kayitlar, (await store.loadRecall())?.kayitlar];
+    for (final pool in pools) {
+      for (final b in pool ?? const <Bookmark>[]) {
+        if (b.id == id) return BookmarkDetail(b, const [], cevrimdisi: true);
+      }
+    }
+    rethrow;
+  }
 });

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
 import '../config.dart';
+import '../offline/add_queue.dart';
 import '../state.dart';
 import '../util/share_text.dart';
 import '../widgets.dart';
@@ -112,7 +113,9 @@ class _AddScreenState extends ConsumerState<AddScreen> {
       context.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
-      if (e.kod == 'kopya_link') {
+      if (e.baglantiYok) {
+        await _enqueue();
+      } else if (e.kod == 'kopya_link') {
         await _showDuplicate(e.kopyaKayit);
       } else if (e.kod == 'cok_benzer') {
         await _showSimilar(e.benzerler);
@@ -122,6 +125,21 @@ class _AddScreenState extends ConsumerState<AddScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Bağlantı yok: kaydı cihazda sıraya al, bağlantı gelince gönderilir.
+  Future<void> _enqueue() async {
+    await ref.read(addQueueProvider.notifier).enqueue(
+          baslik: _title.text.trim(),
+          aciklama: _desc.text.trim(),
+          link: _link.text.trim(),
+          tags: parseTags(_tags.text),
+          gorsel: _image,
+          paylasimdan: widget.fromShare,
+        );
+    if (!mounted) return;
+    showMessage(context, 'İnternet yok. Kaydı sıraya aldım, bağlantı gelince gönderirim.');
+    context.pop();
   }
 
   Future<void> _showDuplicate(Bookmark? existing) => showDialog<void>(

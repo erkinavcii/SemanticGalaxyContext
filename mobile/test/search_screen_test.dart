@@ -5,6 +5,7 @@ import 'package:semantic_galaxy/main.dart';
 import 'package:semantic_galaxy/src/api/api_client.dart';
 import 'package:semantic_galaxy/src/api/models.dart';
 import 'package:semantic_galaxy/src/config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Bookmark bm(String id, String baslik, {String? rozet}) =>
     Bookmark(id: id, baslik: baslik, link: '', aciklama: 'açıklama $id', tags: const ['kod'], rozet: rozet);
@@ -35,6 +36,8 @@ Widget app(FakeApi api, {ApiConfig config = const ApiConfig(baseUrl: 'https://ap
     );
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('liste açılır, arama 300 ms sonra gider ve rozet görünür', (tester) async {
     final api = FakeApi();
     await tester.pumpWidget(app(api));

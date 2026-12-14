@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
 import '../config.dart';
+import '../offline/offline_widgets.dart';
 import '../state.dart';
 import '../widgets.dart';
 
@@ -70,6 +71,11 @@ class RecallScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(recallProvider),
             child: ListView(padding: const EdgeInsets.all(12), children: [
+              if (d.cevrimdisi)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: OfflineNotice('Çevrimdışı: en son yüklenen liste. Hatırladım ve not için bağlantı gerekir.'),
+                ),
               for (final b in d.kayitlar)
                 Card(
                   shape: b.buNeydi

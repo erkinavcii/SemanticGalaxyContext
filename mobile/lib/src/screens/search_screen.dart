@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
+import '../offline/offline_widgets.dart';
 import '../state.dart';
 import '../widgets.dart';
 
@@ -57,6 +58,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ],
       ),
       body: Column(children: [
+        const PendingQueueBanner(),
+        if (searching ? (results.value?.cevrimdisi ?? false) : (page.value?.cevrimdisi ?? false))
+          OfflineNotice(searching
+              ? 'Çevrimdışı: kayıtlı listede kelimeyle arıyorum, anlam araması bağlantı gelince.'
+              : 'Çevrimdışı: son kaydedilen liste (${cacheAge(page.value?.kaydedilme)}).'),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
           child: TextField(
@@ -71,7 +77,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ? IconButton(
                       tooltip: 'Şanslıyım',
                       icon: const Icon(Icons.casino_outlined),
-                      onPressed: () => _lucky(results.value ?? const []),
+                      onPressed: () => _lucky(results.value?.kayitlar ?? const []),
                     )
                   : null,
             ),
@@ -104,7 +110,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ],
             ),
           ),
-        if (searching)
+        if (searching && !(results.value?.cevrimdisi ?? false))
           Row(children: [
             const SizedBox(width: 16),
             const Text('En az alaka'),
@@ -121,7 +127,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         Expanded(
           child: searching
               ? results.when(
-                  data: (items) => _list(items, empty: 'Bu aramayla eşleşen kayıt yok.'),
+                  data: (r) => _list(r.kayitlar, empty: 'Bu aramayla eşleşen kayıt yok.'),
                   loading: () => const Center(child: CircularProgressIndicator()),
                   error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(searchResultsProvider)),
                 )
