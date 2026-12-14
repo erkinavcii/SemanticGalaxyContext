@@ -36,7 +36,7 @@
 - [x] **Leksikal skor tam kelime eşleşmesi** ✅ (commit cc1d716): "ai" sorgusu artık "Detail" içinde eşleşmiyor.
 - [x] **Embedding önbelleği budama** ✅ (commit fe044a8): Silinen/düzenlenen kayıtların vektörleri ve 3D koordinatları önbellekten atılıyor.
 - [x] **Bağımlılık yükseltmesi** ✅ (commit e48b107): Streamlit 1.65, sentence-transformers 6.3, umap-learn 0.6, NumPy 2; eski sabitlemeler temiz kurulumda çalışmıyordu (pyarrow ↔ NumPy 1.26).
-- [ ] **İç ağ adreslerine istek engeli (`enrich.py`)**: Henüz yapılmadı.
+- [x] **İç ağ adreslerine istek engeli (`enrich.py`)** ✅: `is_public_url` + elle izlenen yönlendirmeler (PLAN_MOBIL M2.4).
 
 ## 2. Görselleştirme Kararı (Seçenek B Uygulandı ✅)
 

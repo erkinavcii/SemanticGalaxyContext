@@ -80,5 +80,6 @@ Kural ayarları `ruff.toml` içinde.
 ## Bilinen durumlar
 - HuggingFace indirmesi başarısız olursa `load_model` cache'teki İngilizce `all-MiniLM-L6-v2` modeline düşer ve
   uyarı gösterir.
-- `enrich.py` kullanıcının verdiği linke istek atar; iç ağ adreslerini engelleyen bir kontrol henüz yok.
+- `enrich.py` kullanıcının verdiği linke istek atar; `is_public_url` iç ağ/loopback adreslerini ve oralara
+  yönlenen linkleri engeller (DNS rebinding'e karşı tam koruma değildir).
 - Repo adındaki "Sematic" yazım hatası bilinçli olarak düzeltilmiyor (deploy ve CV linkleri kırılır).

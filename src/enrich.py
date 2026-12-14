@@ -4,17 +4,52 @@ Sıra: resmî oEmbed/REST API -> OpenGraph meta etiketleri -> sadece URL.
 Kullanıcının sosyal medya oturumu/çerezi ASLA kullanılmaz.
 Streamlit'e bağımlı değildir; enrich() hiçbir zaman exception fırlatmaz.
 """
+import ipaddress
 import re
+import socket
 from dataclasses import dataclass, field
 from html import unescape
 from html.parser import HTMLParser
-from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, urlencode, urljoin, urlparse, urlsplit, urlunsplit
 
 import requests
 
 USER_AGENT = "Mozilla/5.0 (compatible; SemanticGalaxy/0.9; kisisel yer imi araci)"
 TIMEOUT = 8
 MAX_HTML_BYTES = 2_000_000
+MAX_REDIRECTS = 3
+BLOCKED_ERROR = "iç ağ adresi engellendi"
+
+
+class BlockedAddressError(Exception):
+    """Link iç ağ, loopback ya da başka bir genel olmayan adrese çıkıyor."""
+
+
+def _resolve(host):
+    return [info[4][0] for info in socket.getaddrinfo(host, None)]
+
+
+def is_public_url(url):
+    """Link yalnızca http/https ise ve host'un TÜM adresleri genel internetteyse True.
+
+    API internete açıkken kullanıcı linkiyle sunucunun iç ağına istek atılmasını engeller (SSRF).
+    """
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return False
+    try:
+        addresses = _resolve(parts.hostname)
+    except (socket.gaierror, UnicodeError, OSError):
+        return False
+    try:
+        return bool(addresses) and all(
+            ipaddress.ip_address(a.split("%")[0]).is_global for a in addresses
+        )
+    except ValueError:
+        return False
 
 SOURCES = {
     "youtube": ("youtube.com", "youtu.be"),
@@ -152,7 +187,18 @@ def _get(url, **kw):
 
 
 def _fetch_html(url):
-    r = _get(url, stream=True, allow_redirects=True)
+    # Yönlendirmeler elle izlenir: her adımda hedef yeniden iç ağ kontrolünden geçer
+    for _ in range(MAX_REDIRECTS + 1):
+        if not is_public_url(url):
+            raise BlockedAddressError(url)
+        r = _get(url, stream=True, allow_redirects=False)
+        if r.is_redirect and r.headers.get("location"):
+            url = urljoin(url, r.headers["location"])
+            r.close()
+            continue
+        break
+    else:
+        raise requests.TooManyRedirects(url)
     r.raise_for_status()
     if "html" not in r.headers.get("content-type", "").lower():
         r.close()
@@ -232,6 +278,9 @@ def enrich(raw_url):
     meta = LinkMeta(url=url)
     if not url:
         meta.error = "geçersiz link"
+        return meta
+    if not is_public_url(url):
+        meta.error = BLOCKED_ERROR
         return meta
     meta.source = detect_source(url)
     errors = []
