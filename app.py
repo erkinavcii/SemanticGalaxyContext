@@ -5,7 +5,6 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-import streamlit.components.v1 as components
 from sentence_transformers import SentenceTransformer
 from wordcloud import WordCloud
 
@@ -388,7 +387,7 @@ with st.sidebar:
         key="new_link_input",
         placeholder="YouTube, Instagram, X, TikTok, GitHub, site...",
     )
-    st.button("🔗 Linkten Doldur", on_click=fill_from_link, use_container_width=True)
+    st.button("🔗 Linkten Doldur", on_click=fill_from_link, width="stretch")
     if st.session_state.get("link_msg"):
         kind, text = st.session_state.pop("link_msg")
         getattr(st, kind)(text)
@@ -458,7 +457,7 @@ with st.sidebar:
     uploaded_file = st.file_uploader("📤 Yedekten Yükle (CSV)", type="csv")
 
     if uploaded_file is not None:
-        if st.button("📤 Yedeği Uygula", use_container_width=True):
+        if st.button("📤 Yedeği Uygula", width="stretch"):
             try:
                 uploaded_df = pd.read_csv(uploaded_file)
                 required_cols = ["Baslik", "Link", "Aciklama", "Tags"]
@@ -520,7 +519,7 @@ with tab1:
             "🎲 Şanslıyım",
             on_click=pick_lucky_callback,
             args=(filtered_df,),
-            use_container_width=True,
+            width="stretch",
         )
 
     col_thresh, _ = st.columns([2, 4])
@@ -599,7 +598,7 @@ with tab1:
             if st.session_state.result_limit < total_results:
                 if st.button(
                     f"👇 Daha Fazla Göster ({st.session_state.result_limit} / {total_results})",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     st.session_state.result_limit += 10
                     st.rerun()
@@ -627,7 +626,7 @@ with tab2:
             st.button(
                 "🔄 Galaksiyi Yeniden Hizala",
                 on_click=refit_galaxy_callback,
-                use_container_width=True,
+                width="stretch",
             )
 
         active_galaxy_query = (
@@ -664,7 +663,7 @@ with tab2:
             query_text=active_galaxy_query,
             query_scores_tuple=q_scores_tuple,
         )
-        components.html(galaxy_html, height=680, scrolling=False)
+        st.iframe(galaxy_html, height=680)
     else:
         st.write("Veri yok.")
 
@@ -680,7 +679,7 @@ with tab3:
             edited_df = st.data_editor(
                 edit_data[["Sil"] + COLUMNS],
                 num_rows="dynamic",
-                use_container_width=True,
+                width="stretch",
                 key="data_editor",
                 column_config={
                     "Sil": st.column_config.CheckboxColumn("Sil?", width="small"),
@@ -741,14 +740,14 @@ with tab4:
             col1, col2 = st.columns([1, 1])
             with col1:
                 st.subheader("🥧 Dağılım")
-                st.plotly_chart(fig_pie, use_container_width=True, theme=None)
+                st.plotly_chart(fig_pie, width="stretch", theme=None)
             with col2:
                 st.subheader("📊 Sıralama")
-                st.plotly_chart(fig_bar, use_container_width=True, theme=None)
+                st.plotly_chart(fig_bar, width="stretch", theme=None)
 
             st.subheader(f"☁️ {analysis_type} Bulutu")
             wc_image = generate_wordcloud_image(words_tuple)
-            st.image(wc_image, use_column_width=True)
+            st.image(wc_image, width="stretch")
         else:
             st.warning("Yeterli kelime yok.")
     else:
