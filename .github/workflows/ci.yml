@@ -53,3 +53,7 @@ jobs:
           pip install -r requirements.txt
       - name: Smoke test
         run: python scripts/smoke_test.py
+      - name: ONNX int8 ile torch karşılaştırması (PLAN_MOBIL M1.2)
+        run: |
+          pip install onnxruntime tokenizers
+          python scripts/onnx_parity.py onnx/model_quint8_avx2.onnx onnx/model_qint8_avx512.onnx onnx/model.onnx
