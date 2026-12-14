@@ -22,7 +22,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
           pip install $(grep -E '^(numpy|pandas|requests|scikit-learn|umap-learn)==' requirements.txt)
-          pip install $(grep -E '^(fastapi|httpx)==' api/requirements.txt)
+          grep -E '^(fastapi|httpx)==' api/requirements.txt > /tmp/api-test-req.txt
+          pip install -r /tmp/api-test-req.txt
       - name: Ruff
         run: ruff check .
       - name: Pytest
@@ -58,3 +59,30 @@ jobs:
         run: |
           pip install onnxruntime tokenizers
           python scripts/onnx_parity.py onnx/model.onnx onnx/model_quint8_avx2.onnx
+
+  api-docker:
+    name: Mobil API imajı (gerçek ONNX modeliyle uçtan uca)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: İmajı derle
+        run: docker build -f api/Dockerfile -t semantic-galaxy-api .
+      - name: Çalıştır ve uçları dene
+        run: |
+          docker run -d --name api -p 8000:8000 -e API_TOKEN=ci-token -e DATA_BACKEND=csv \
+            -e CSV_PATH=/data/data.csv semantic-galaxy-api
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 2; done
+          H="Authorization: Bearer ci-token"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/bookmarks)" = 401
+          curl -sf -X POST -H "$H" -H 'Content-Type: application/json' http://127.0.0.1:8000/bookmarks \
+            -d '{"baslik":"Kedi bakımı","aciklama":"Kedilerin tüy bakımı ve beslenmesi","link":"https://ornek.com/kedi","tags":["hayvan"]}'
+          curl -sf -X POST -H "$H" -H 'Content-Type: application/json' http://127.0.0.1:8000/bookmarks \
+            -d '{"baslik":"Python","aciklama":"Python ile veri analizi ve pandas","link":"https://ornek.com/py","tags":["kod"]}'
+          curl -sf -H "$H" "http://127.0.0.1:8000/search?q=evcil%20hayvan" | tee /tmp/ara.json
+          python3 -c "import json; r=json.load(open('/tmp/ara.json'))['sonuclar']; assert r[0]['baslik']=='Kedi bakımı', r"
+          curl -sf -H "$H" http://127.0.0.1:8000/galaxy | grep -q '"rid"'
+          docker stats --no-stream api
+      - name: Konteyner logları
+        if: always()
+        run: docker logs api || true
