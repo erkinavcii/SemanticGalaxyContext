@@ -177,6 +177,8 @@ def project_3d_coordinates(
         metric="cosine",
         init="random",
         random_state=42,
+        # umap-learn 0.6: eski (0.5.x) yerleşim hattını koru; haritanın görünümü sürüm yükseltmesiyle değişmesin
+        compatibility_layout=True,
     )
     projections = np.asarray(umap_model.fit_transform(emb), dtype=np.float32)
     coords_map = {key: projections[idx].astype(np.float32) for idx, key in enumerate(keys)}
