@@ -224,7 +224,7 @@ def _apply_github(meta, url):
 
 def _clean(text):
     # Görünmez yön/sıfır genişlik karakterlerini at (ör. Google başlıklarındaki U+200E)
-    return re.sub("[​-‏‪-‮﻿]", "", text or "").strip()
+    return re.sub("[\u200b-\u200f\u202a-\u202e\ufeff]", "", text or "").strip()
 
 
 def enrich(raw_url):

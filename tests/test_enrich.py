@@ -1,4 +1,14 @@
-from src.enrich import LinkMeta, canonical_url, detect_source, enrich, extract_hashtags, normalize_url, parse_html, strip_hashtags, _clean
+from src.enrich import (
+    LinkMeta,
+    _clean,
+    canonical_url,
+    detect_source,
+    enrich,
+    extract_hashtags,
+    normalize_url,
+    parse_html,
+    strip_hashtags,
+)
 
 
 def test_normalize_url():

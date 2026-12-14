@@ -134,8 +134,8 @@ def load_data():
     extra = ["Link", "Kaynak", "Gorsel", "EklenmeTarihi"]
     raw_df[extra] = raw_df[extra].fillna("").astype(str)
     raw_df["Kaynak"] = [
-        k or (detect_source(canonical_url(l)) if canonical_url(l) else "web")
-        for k, l in zip(raw_df["Kaynak"], raw_df["Link"])
+        k or (detect_source(canonical_url(link)) if canonical_url(link) else "web")
+        for k, link in zip(raw_df["Kaynak"], raw_df["Link"])
     ]
     return raw_df[COLUMNS].copy()
 
@@ -472,8 +472,8 @@ with st.sidebar:
                     extra = ["Link", "Kaynak", "Gorsel", "EklenmeTarihi"]
                     uploaded_df[extra] = uploaded_df[extra].fillna("").astype(str)
                     uploaded_df["Kaynak"] = [
-                        k or (detect_source(canonical_url(l)) if canonical_url(l) else "web")
-                        for k, l in zip(uploaded_df["Kaynak"], uploaded_df["Link"])
+                        k or (detect_source(canonical_url(link)) if canonical_url(link) else "web")
+                        for k, link in zip(uploaded_df["Kaynak"], uploaded_df["Link"])
                     ]
                     uploaded_df[COLUMNS].to_csv(DATA_FILE, index=False)
                     _invalidate_data_caches()
@@ -692,10 +692,10 @@ with tab3:
             kaydet_tiklandi = st.form_submit_button("💾 Değişiklikleri Kaydet")
         if kaydet_tiklandi:
             edited_df = edited_df.reset_index(drop=True)
-            rows_del = edited_df[edited_df["Sil"] == True]
-            if not rows_del.empty:
-                st.toast(f"{len(rows_del)} kayıt silindi.", icon="🗑️")
-                edited_df = edited_df[edited_df["Sil"] == False]
+            sil_mask = edited_df["Sil"].fillna(False).astype(bool)
+            if sil_mask.any():
+                st.toast(f"{int(sil_mask.sum())} kayıt silindi.", icon="🗑️")
+                edited_df = edited_df[~sil_mask]
             edited_df = edited_df.drop(columns=["Sil"])
 
             err_title = (
