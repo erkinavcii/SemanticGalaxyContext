@@ -185,6 +185,9 @@ Biçim: her görevin **Neden**, **Adımlar**, **Kabul kriteri**, **Süre** alan�
   3. `scripts/onnx_parity.py`: torch modeli ile ONNX çıktısını aynı 200 Türkçe/İngilizce cümlede karşılaştırır.
 - **Kabul kriteri**: Ortalama kosinüs(torch, onnx) ≥ 0.98, en düşük ≥ 0.95; `data.csv` üzerindeki 5 örnek
   sorguda ilk 3 sonuç sırası iki modelde aynı. Değilse int8 yerine fp32 ONNX kullanılır (~470 MB, RAM ~700 MB).
+- **Sonuç (2026-12-14, CI)**: fp32 `onnx/model.onnx` torch ile birebir (ortalama ve en düşük kosinüs 1.0000, ilk 3 aynı).
+  int8 `model_quint8_avx2` ortalama 0.9914 / en düşük 0.9763 ama ilk 3 sırası kaydı; bu yüzden **varsayılan fp32**.
+  VPS en az 2 GB RAM olmalı. int8 istenirse `ONNX_FILE=onnx/model_quint8_avx2.onnx` ile açılır.
 - **Not**: Streamlit demosu torch'la kalabilir. İstenirse ayrı bir görevde demo da ONNX'e geçer (Cloud'da RAM rahatlar).
 
 ### M2 — API (1,5–2 gün)

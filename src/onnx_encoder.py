@@ -1,4 +1,4 @@
-"""Torch'suz embedding: sentence-transformers modelinin ONNX (int8) sürümü + `tokenizers`.
+"""Torch'suz embedding: sentence-transformers modelinin ONNX sürümü + `tokenizers`.
 
 `paraphrase-multilingual-MiniLM-L12-v2` için sentence-transformers'ın kendi pipeline'ını taklit eder:
 tokenize (en fazla 128 token) → ONNX → attention mask'li ortalama havuzlama → L2 normalize.
@@ -11,9 +11,11 @@ from pathlib import Path
 import numpy as np
 
 DEFAULT_REPO = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-DEFAULT_ONNX_FILE = "onnx/model_quint8_avx2.onnx"
+# fp32: torch ile birebir aynı (CI parity: ortalama 1.0000). int8 dosyalar ortalama 0.991 verdi ama
+# örnek sorgularda ilk 3 sırası kaydı; PLAN_MOBIL M1.2 kuralı gereği fp32 varsayılan. int8 için ONNX_FILE ayarı.
+DEFAULT_ONNX_FILE = "onnx/model.onnx"
 MAX_TOKENS = 128
-ONNX_MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2-onnx-int8"
+ONNX_MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2-onnx"
 
 
 def mean_pool(token_embeddings: np.ndarray, attention_mask: np.ndarray) -> np.ndarray:

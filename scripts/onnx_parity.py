@@ -1,4 +1,4 @@
-"""Torch (sentence-transformers) ile ONNX int8 encoder çıktısını karşılaştırır (PLAN_MOBIL M1.2).
+"""Torch (sentence-transformers) ile ONNX encoder çıktısını karşılaştırır (PLAN_MOBIL M1.2).
 
 Kabul: ortalama kosinüs ≥ 0.98, en düşük ≥ 0.95 ve örnek sorgularda ilk 3 sonuç aynı sırada.
 Kullanım (repo kökünden, gerçek model indirir):
