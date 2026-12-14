@@ -43,3 +43,6 @@ desktop.ini
 # Embedding & UMAP cache
 .cache/
 *.joblib
+
+# Lint önbelleği
+.ruff_cache/

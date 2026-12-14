@@ -1,0 +1,3 @@
+# Geliştirme ve CI araçları (uygulama bağımlılıkları requirements.txt'te)
+pytest==8.4.2
+ruff==0.16.9
