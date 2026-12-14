@@ -1,0 +1,15 @@
+# Mobil API (PLAN_MOBIL M2): torch'suz, ONNX modelle çalışır.
+# Kurulum (repo kökünden): pip install -r api/requirements.txt
+fastapi==0.168.1
+uvicorn==0.57.0
+httpx==0.28.1
+onnxruntime==1.32.0
+tokenizers==0.23.3
+huggingface_hub==2.7.0
+python-dotenv==1.2.4
+supabase==2.34.1
+numpy==2.2.6
+pandas==2.3.3
+requests==2.34.2
+scikit-learn==1.7.2
+umap-learn==0.6.0

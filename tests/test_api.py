@@ -1,0 +1,152 @@
+import hashlib
+
+import numpy as np
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from api.main import create_app  # noqa: E402
+from api.service import GalaxyService  # noqa: E402
+from api.settings import Settings  # noqa: E402
+from src.store import MemoryStore  # noqa: E402
+
+TOKEN = "test-token"
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
+
+class HashEncoder:
+    """Aynı metne aynı vektörü veren, modelsiz deterministik kodlayıcı."""
+
+    def encode(self, texts, normalize_embeddings=True, **kwargs):
+        out = []
+        for text in texts:
+            seed = int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "little")
+            v = np.random.default_rng(seed).normal(size=384).astype(np.float32)
+            out.append(v / (np.linalg.norm(v) + 1e-12))
+        return np.vstack(out) if out else np.empty((0, 384), dtype=np.float32)
+
+
+SEED = [
+    {
+        "Baslik": f"Kayıt {i}",
+        "Link": f"https://ornek.com/{i}",
+        "Aciklama": f"Python ile veri analizi notu numara {i}",
+        "Tags": "Python, Veri" if i % 2 else "Tasarım",
+        "Kaynak": "Web",
+        "EklenmeTarihi": "2026-11-01",
+    }
+    for i in range(8)
+]
+
+
+@pytest.fixture
+def client(tmp_path):
+    store = MemoryStore(SEED)
+    service = GalaxyService(store, HashEncoder(), "hash-test", cache_dir=tmp_path)
+    app = create_app(Settings(api_token=TOKEN), service_factory=lambda: service)
+    return TestClient(app)
+
+
+def test_health_needs_no_token(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    assert r.json()["durum"] == "ok"
+
+
+def test_missing_or_wrong_token_is_401(client):
+    assert client.get("/bookmarks").json()["hata"] == "yetkisiz"
+    r = client.get("/bookmarks", headers={"Authorization": "Bearer yanlis"})
+    assert r.status_code == 401
+
+
+def test_no_token_configured_refuses_everything(tmp_path):
+    app = create_app(Settings(api_token=""), service_factory=lambda: None)
+    r = TestClient(app).get("/bookmarks", headers=AUTH)
+    assert r.status_code == 503
+
+
+def test_list_and_tag_filter(client):
+    data = client.get("/bookmarks", headers=AUTH).json()
+    assert data["toplam"] == 8
+    assert {"Python", "Veri", "Tasarım"} <= set(data["etiketler"])
+    py = client.get("/bookmarks", params={"tags": "Python"}, headers=AUTH).json()
+    assert py["toplam"] == 4
+    assert all("Python" in k["tags"] for k in py["kayitlar"])
+
+
+def test_get_has_position_and_neighbors(client):
+    rid = client.get("/bookmarks", headers=AUTH).json()["kayitlar"][0]["id"]
+    rec = client.get(f"/bookmarks/{rid}", headers=AUTH).json()
+    assert len(rec["konum"]) == 3
+    assert len(rec["komsular"]) == 5
+    assert client.get("/bookmarks/yok", headers=AUTH).json()["hata"] == "bulunamadi"
+
+
+def test_add_then_duplicate_link_and_similar(client):
+    body = {"baslik": "Yeni", "aciklama": "FastAPI ile mobil arka uç", "link": "https://yeni.com/a", "tags": ["API"]}
+    r = client.post("/bookmarks", json=body, headers=AUTH)
+    assert r.status_code == 201
+    assert r.json()["tags"] == ["api"]  # clean_tags: küçük harf, sıralı (web ile aynı)
+
+    again = client.post("/bookmarks", json=body, headers=AUTH)
+    assert again.status_code == 409 and again.json()["hata"] == "kopya_link"
+
+    same_text = {**body, "link": "https://baska.com/b"}
+    sim = client.post("/bookmarks", json=same_text, headers=AUTH)
+    assert sim.status_code == 409 and sim.json()["hata"] == "cok_benzer"
+    forced = client.post("/bookmarks", json={**same_text, "force": True}, headers=AUTH)
+    assert forced.status_code == 201
+
+
+def test_search_puts_exact_text_first(client):
+    q = "Python ile veri analizi notu numara 3"
+    hits = client.get("/search", params={"q": q}, headers=AUTH).json()["sonuclar"]
+    assert hits[0]["baslik"] == "Kayıt 3"
+    assert hits == sorted(hits, key=lambda h: h["skor"], reverse=True)
+
+
+def test_patch_and_archive(client):
+    rid = client.get("/bookmarks", headers=AUTH).json()["kayitlar"][0]["id"]
+    rec = client.patch(f"/bookmarks/{rid}", json={"tags": ["Yeni", "Etiket"]}, headers=AUTH).json()
+    assert rec["tags"] == ["etiket", "yeni"]
+    archived = client.delete(f"/bookmarks/{rec['id']}", headers=AUTH).json()
+    assert archived["durum"] == "arsiv"
+    assert client.get("/bookmarks", headers=AUTH).json()["toplam"] == 7
+    assert client.get("/bookmarks", params={"arsiv": True}, headers=AUTH).json()["toplam"] == 8
+
+
+def test_recall_today_and_actions(client):
+    today = client.get("/recall/today", headers=AUTH).json()
+    assert 0 < len(today["kayitlar"]) <= 3
+    rid = today["kayitlar"][0]["id"]
+    done = client.post(f"/recall/{rid}/hatirladim", headers=AUTH).json()
+    assert done["hatirlama_sayisi"] == 1
+    assert client.post(f"/recall/{done['id']}/not", json={"not": "  "}, headers=AUTH).status_code == 422
+    assert client.post(f"/recall/{done['id']}/sil", headers=AUTH).status_code == 422
+
+
+def test_tag_suggestions_come_from_existing_tags(client):
+    tags = client.post("/tags/suggest", json={"metin": "Python"}, headers=AUTH).json()["etiketler"]
+    assert set(tags) <= {"Python", "Veri", "Tasarım"}
+
+
+def test_galaxy_html_carries_record_ids(client):
+    r = client.get("/galaxy", headers=AUTH)
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert '"rid"' in r.text
+
+
+def test_enrich_blocks_internal_address(client):
+    r = client.post("/enrich", json={"url": "http://127.0.0.1/admin"}, headers=AUTH)
+    assert r.status_code == 422 and r.json()["hata"] == "ic_ag_engellendi"
+
+
+def test_export_csv(client):
+    r = client.get("/export.csv", headers=AUTH)
+    assert r.status_code == 200
+    assert r.text.splitlines()[0].startswith("Baslik,Link,Aciklama")
+    assert len(r.text.splitlines()) == 9

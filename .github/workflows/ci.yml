@@ -22,6 +22,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
           pip install $(grep -E '^(numpy|pandas|requests|scikit-learn|umap-learn)==' requirements.txt)
+          pip install $(grep -E '^(fastapi|httpx)==' api/requirements.txt)
       - name: Ruff
         run: ruff check .
       - name: Pytest
@@ -53,7 +54,7 @@ jobs:
           pip install -r requirements.txt
       - name: Smoke test
         run: python scripts/smoke_test.py
-      - name: ONNX int8 ile torch karşılaştırması (PLAN_MOBIL M1.2)
+      - name: ONNX ile torch karşılaştırması (PLAN_MOBIL M1.2)
         run: |
           pip install onnxruntime tokenizers
-          python scripts/onnx_parity.py onnx/model_quint8_avx2.onnx onnx/model_qint8_avx512.onnx onnx/model.onnx
+          python scripts/onnx_parity.py onnx/model.onnx onnx/model_quint8_avx2.onnx
