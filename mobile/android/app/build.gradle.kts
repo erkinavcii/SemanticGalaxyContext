@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.erkinavcii.semantic_galaxy"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37  // receive_sharing_intent 37 ve üstünü istiyor
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
