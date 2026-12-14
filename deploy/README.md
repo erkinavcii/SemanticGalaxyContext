@@ -8,7 +8,8 @@ Bu klasör mobil uygulamanın konuştuğu API'yi bir VPS'te HTTPS ile çalışt�
 
 ## Gerekenler
 
-- En az **2 GB RAM**'li bir Linux VPS (fp32 model boşta ~700 MB kullanır), Docker ve Docker Compose
+- En az **2 GB RAM**'li (rahat çalışma için 4 GB) bir Linux VPS, Docker ve Docker Compose.
+  API fp32 modelle ~1.2 GB kullanır (CI ölçümü); int8 seçeneği aşağıda
 - VPS'in IP'sine yönlenmiş bir alan adı ya da alt alan adı (`A` kaydı), ör. `galaxy.ornek.com`
 - Supabase projesi: `supabase/schema.sql` SQL Editor'da bir kez çalıştırılmış olmalı
 

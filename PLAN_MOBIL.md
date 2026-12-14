@@ -188,6 +188,8 @@ Biçim: her görevin **Neden**, **Adımlar**, **Kabul kriteri**, **Süre** alan�
 - **Sonuç (2026-12-14, CI)**: fp32 `onnx/model.onnx` torch ile birebir (ortalama ve en düşük kosinüs 1.0000, ilk 3 aynı).
   int8 `model_quint8_avx2` ortalama 0.9914 / en düşük 0.9763 ama ilk 3 sırası kaydı; bu yüzden **varsayılan fp32**.
   VPS en az 2 GB RAM olmalı. int8 istenirse `ONNX_FILE=onnx/model_quint8_avx2.onnx` ile açılır.
+  CI'daki Docker ölçümü: API fp32 ile ~1.2 GB RAM (UMAP/numba ~200 MB, model ~470 MB). M3.3'teki "< 400 MB"
+  hedefi fp32 ile tutmaz; 4 GB'lık VPS önerisi geçerli.
 - **Not**: Streamlit demosu torch'la kalabilir. İstenirse ayrı bir görevde demo da ONNX'e geçer (Cloud'da RAM rahatlar).
 
 ### M2 — API (1,5–2 gün)

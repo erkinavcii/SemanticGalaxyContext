@@ -63,6 +63,9 @@ class OnnxEncoder:
         self.tokenizer.enable_padding(pad_id=self.tokenizer.token_to_id("<pad>") or 1, pad_token="<pad>")
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = threads
+        # Küçük sunucuda RAM'i düşük tutmak için onnxruntime'ın bellek havuzu kapalı (hız farkı ihmal edilir).
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
         self.session = ort.InferenceSession(
             str(onnx_path), sess_options=opts, providers=["CPUExecutionProvider"]
         )
