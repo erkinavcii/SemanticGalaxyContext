@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from src.search_core import (
     build_embedding_texts,
@@ -204,3 +205,29 @@ def test_relevance_badge():
     assert relevance_badge(0.549) == "🟡 İlgili"
     assert relevance_badge(0.349) == "⚪ Zayıf"
     assert relevance_badge(0.0) == "⚪ Zayıf"
+
+
+def test_lexical_scores_match_whole_words_only():
+    df = pd.DataFrame(
+        {
+            "Baslik": ["Detail Studio", "AI Ses Aracı", "Müzik Listesi"],
+            "Aciklama": ["Mail şablonu hazırlama", "Yapay zeka ses kopyalama", "Sevdiğim müzikler"],
+            "Tags": ["tasarım", "ai, ses", "müzik"],
+        }
+    )
+    scores = compute_lexical_scores(df, "ai")
+    # "ai", "Detail" ve "Mail" içinde geçse de kelime olarak geçmez
+    assert scores[0] == 0.0
+    assert scores[1] > 0.7
+
+    # 4+ harfli kelimeler Türkçe ekleri önek olarak yakalar
+    muzik = compute_lexical_scores(df, "müzik")
+    assert muzik[2] == pytest.approx(1.0)
+    assert muzik[0] == 0.0
+
+
+def test_lexical_title_phrase_requires_word_boundary():
+    df = pd.DataFrame({"Baslik": ["Kaynakça", "Kaynak Listesi"], "Aciklama": ["", ""], "Tags": ["", ""]})
+    scores = compute_lexical_scores(df, "kaynak listesi")
+    assert scores[1] == pytest.approx(0.5)
+    assert scores[0] < scores[1]

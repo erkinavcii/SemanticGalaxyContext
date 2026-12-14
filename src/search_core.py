@@ -197,13 +197,45 @@ def build_embedding_texts(df: pd.DataFrame) -> list[str]:
     ]
 
 
+_PREFIX_MIN_LEN = 4
+
+
+def _tokenize(text: str) -> list[str]:
+    return _TOKEN_RE.findall(turkish_lower(text))
+
+
+def _token_matches(query_token: str, field_tokens: list[str]) -> bool:
+    """Kelime sınırına göre eşleşme.
+
+    4+ harfli sorgu kelimeleri Türkçe ekler için önek olarak da eşleşir ("müzik" -> "müzikler").
+    Kısa kelimeler (ör. "ai") yalnızca birebir eşleşir; "detail" veya "mail" içinde yakalanmaz.
+    """
+    if len(query_token) < _PREFIX_MIN_LEN:
+        return query_token in field_tokens
+    return any(ft.startswith(query_token) for ft in field_tokens)
+
+
+def _contains_phrase(query_tokens: list[str], field_tokens: list[str]) -> bool:
+    """Sorgu kelimeleri alanda aynı sırayla ve bitişik geçiyorsa True."""
+    n = len(query_tokens)
+    if n == 0 or n > len(field_tokens):
+        return False
+    for start in range(len(field_tokens) - n + 1):
+        window = field_tokens[start : start + n]
+        if all(_token_matches(q, [f]) for q, f in zip(query_tokens, window)):
+            return True
+    return False
+
+
 def compute_lexical_scores(df: pd.DataFrame, query: str) -> np.ndarray:
-    """Başlık (%50), etiket (%30) ve açıklama (%20) eşleşmesine göre leksikal skor hesaplar."""
+    """Başlık (%50), etiket (%30) ve açıklama (%20) eşleşmesine göre leksikal skor hesaplar.
+
+    Eşleşme kelime sınırına göredir; alt dize eşleşmesi kullanılmaz.
+    """
     if df.empty or query is None or not str(query).strip():
         return np.zeros(len(df), dtype=np.float32)
 
-    q_lower = turkish_lower(str(query)).strip()
-    all_tokens = _TOKEN_RE.findall(q_lower)
+    all_tokens = _tokenize(str(query))
     tokens = [t for t in all_tokens if len(t) >= 2] or all_tokens
     if not tokens:
         return np.zeros(len(df), dtype=np.float32)
@@ -217,17 +249,17 @@ def compute_lexical_scores(df: pd.DataFrame, query: str) -> np.ndarray:
             _column_texts(df, "Aciklama"),
         )
     ):
-        baslik_lower = turkish_lower(baslik)
-        tags_lower = turkish_lower(tags)
-        desc_lower = turkish_lower(desc)
+        title_tokens = _tokenize(baslik)
+        tags_tokens = _tokenize(tags)
+        desc_tokens = _tokenize(desc)
 
         title_score = (
             1.0
-            if q_lower in baslik_lower
-            else sum(1 for t in tokens if t in baslik_lower) / n_tokens
+            if _contains_phrase(all_tokens, title_tokens)
+            else sum(1 for t in tokens if _token_matches(t, title_tokens)) / n_tokens
         )
-        tags_score = sum(1 for t in tokens if t in tags_lower) / n_tokens
-        desc_score = sum(1 for t in tokens if t in desc_lower) / n_tokens
+        tags_score = sum(1 for t in tokens if _token_matches(t, tags_tokens)) / n_tokens
+        desc_score = sum(1 for t in tokens if _token_matches(t, desc_tokens)) / n_tokens
         scores[idx] = 0.50 * title_score + 0.30 * tags_score + 0.20 * desc_score
 
     return np.clip(scores, 0.0, 1.0).astype(np.float32)
