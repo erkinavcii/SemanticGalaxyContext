@@ -4,7 +4,8 @@
 
 > ⚠️ **Demo notu**: Streamlit Cloud'un dosya sistemi geçicidir — canlı demoda eklenen/silinen kayıtlar uygulama yeniden başladığında repo'daki `data.csv`'ye döner. Kalıcı kullanım için projeyi lokal çalıştırın.
 ![Version](https://img.shields.io/badge/version-0.8.1-blue)
-![Python](https://img.shields.io/badge/python-3.10+-green)
+![Python](https://img.shields.io/badge/python-3.10–3.13-green)
+[![CI](https://github.com/erkinavcii/SemanticGalaxyContext/actions/workflows/ci.yml/badge.svg)](https://github.com/erkinavcii/SemanticGalaxyContext/actions/workflows/ci.yml)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 > 3D semantik bookmark görselleştirme ve akıllı arama sistemi.
@@ -54,13 +55,18 @@
 
 ---
 
-## ✨ Özellikler (v0.6)
+## ✨ Özellikler
 
 ### 🔍 Akıllı Arama
-- ✅ **Hibrit arama**: Çok dilli semantik kosinüs benzerliği + `Baslik` / `Tags` / `Aciklama` leksikal desteği
+- ✅ **Hibrit arama**: Çok dilli semantik kosinüs benzerliği + `Baslik` / `Tags` / `Aciklama` leksikal desteği (tam kelime eşleşmesi; "ai" sorgusu "Detail" kelimesini eşlemez)
 - ✅ **Tag filtresi**: Multi-select, AND/OR logic toggle
 - ✅ **Alaka rozetleri & eşik**: Gerçek skora dayalı `🟢 Çok İlgili` / `🟡 İlgili` / `⚪ Zayıf` rozetleri ve minimum alaka filtresi
 - ✅ **Linkten otomatik doldurma**: YouTube, X, TikTok, Spotify, GitHub, Reddit ve OpenGraph sayfalarından başlık/açıklama/görsel/etiket çekme
+
+### 🧠 Bugün Hatırla
+- ✅ **Günlük 3 kayıt**: Uzun süredir görülmeyen ve az hatırlanan kayıtlar öne çıkar; açıklaması kısa olan bir kayıt ilk sırada gelir
+- ✅ **Hatırladım / Not ekle / Arşivle**: Hatırlanan kayıt daha seyrek sorulur, not açıklamaya eklenir, arşivlenen kayıt listeden gizlenir
+- ✅ **Gün içinde sabit seçim**: Sayfa yenilense de aynı gün aynı kayıtlar gelir
 
 ### 🌌 Görselleştirme
 - ✅ **Hafif Three.js 3D Galaksi (WebGL)**: Offline/CDN-bağımsız `three.min.js` + tek shader draw-call ile parlayan yıldızlar
@@ -80,11 +86,13 @@
 - ✅ **Auto-refresh**: st.rerun() ile otomatik güncelleme
 - ✅ **Tag normalizasyonu**: Otomatik clean, sort, deduplicate
 - ✅ **Validasyon**: NaN handling, boş değer kontrolü
+- ✅ **Aynı kayıt kontrolü**: Aynı link ikinci kez kaydedilmez; çok benzer içerikte uyarı verilir, istersen yine de kaydedersin
+- ✅ **Arşiv**: `Durum` kolonu (`hazir` / `arsiv`), kenar çubuğunda arşivdekileri gösterme seçeneği
 
 ### 🧠 ML Pipeline
 - ✅ **sentence-transformers**: paraphrase-multilingual-MiniLM-L12-v2 model (384D, Türkçe destekli)
 - ✅ **Başlık + İçerik + Tag embedding**: Başlık, açıklama ve etiketler birlikte encode edilir
-- ✅ **Artımlı önbellek**: Yalnızca yeni/değişen kayıtlar encode edilir; mevcut harita noktalarının konumları korunur
+- ✅ **Artımlı önbellek**: Yalnızca yeni/değişen kayıtlar encode edilir; mevcut harita noktalarının konumları korunur; silinen kayıtların vektörleri önbellekten atılır
 - ✅ **UMAP & PCA fallback**: 384D → 3D kosinüs UMAP (`N<5` için güvenli PCA fallback)
 
 ---
@@ -92,11 +100,12 @@
 ## 🛠️ Teknoloji
 
 ```
-Backend: Python 3.10+, pandas, scikit-learn
-ML/NLP: sentence-transformers, UMAP
-Frontend: Streamlit, Three.js (WebGL), Plotly (Analitik)
+Backend: Python 3.10–3.13 (önerilen 3.12), pandas, scikit-learn
+ML/NLP: sentence-transformers 6, UMAP 0.6
+Frontend: Streamlit 1.65, Three.js r147 (3D galaksi, WebGL), Plotly (yalnızca analiz grafikleri)
 Analytics: WordCloud
 Storage: CSV (lightweight, portable)
+CI: GitHub Actions (ruff, pytest, uygulama smoke testi)
 ```
 
 ---
@@ -107,8 +116,8 @@ Storage: CSV (lightweight, portable)
 
 ```bash
 # 1. Clone
-git clone <repo-url>
-cd SematicGalaxyContext
+git clone https://github.com/erkinavcii/SemanticGalaxyContext.git
+cd SemanticGalaxyContext
 
 # 2. Virtual environment
 python -m venv venv
@@ -125,8 +134,17 @@ streamlit run app.py
 http://localhost:8501
 ```
 
+### Test
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+pytest tests/ -v
+python scripts/smoke_test.py --fake-model   # modeli indirmeden uygulamayı uçtan uca çalıştırır
+```
+
 ### Gereksinimler
-- Python 3.10+
+- Python 3.10–3.13 (önerilen 3.12)
 - 4GB RAM
 - İnternet (ilk çalıştırmada çok dilli model indirimi, ~470MB)
 
@@ -142,7 +160,10 @@ Açıklama: Yapay zeka ile ses kopyalama ve text-to-speech
 Etiketler: ai, ses, tool
 ```
 
-### 2. Arama & Filtreleme (Tab 1)
+### 2. Bugün Hatırla (Tab 1, üstte)
+- Günün 3 kaydına bak: hatırlıyorsan **✅ Hatırladım**, ne olduğunu unuttuysan kısa not yazıp **✏️ Not ekle**, artık gerekmiyorsa **🗄️ Arşivle**
+
+### 3. Arama & Filtreleme (Tab 1)
 **Tag Filtresi:**
 - Etiket seç: ["ai", "ses"]
 - AND/OR toggle: ☐ "Tüm etiketleri içerenleri getir"
@@ -151,12 +172,12 @@ Etiketler: ai, ses, tool
 - Sorgu: "müzik yapan programlar"
 - Sistem: "music", "audio", "production" içeren tüm benzer içerikler
 
-### 3. 3D Galaksi (Tab 2)
+### 4. 3D Galaksi (Tab 2)
 - `Takımyıldız`, `Yön Vektörleri` ve `Karma` modları arasında tek tıkla geçiş
 - Yıldıza veya HUD aramasına tıklayarak yumuşak kamera uçuşu (`fly-to`) ve En Yakın Semantik Komşular inceleme
 - Kategori lejandına tıklayarak ilgili kümeyi vurgulama
 
-### 4. Analitik (Tab 4) ✨ YENİ
+### 5. Analitik (Tab 4)
 **Kaynak Seçimi:**
 - 🔘 Etiketler: Genel kategorilere bak
 - 🔘 Açıklamalar: İçerik detaylarına in
@@ -166,7 +187,7 @@ Etiketler: ai, ses, tool
 - 📊 Bar Chart: Frekans sıralaması
 - ☁️ Word Cloud: Kelime bulutu (stop words temiz)
 
-### 5. Veri Yönetimi (Tab 3)
+### 6. Veri Yönetimi (Tab 3)
 - Tabloda direkt düzenle
 - "Sil" checkbox'ı işaretle
 - "Kaydet" → otomatik refresh
@@ -177,10 +198,12 @@ Etiketler: ai, ses, tool
 
 ### CSV Format
 ```csv
-Baslik,Link,Aciklama,Tags
-"ElevenLabs","https://elevenlabs.io","AI sesklonlama","ai, ses, tool"
-"Midjourney","#","Metinden görsel AI","ai, görsel, sanat"
+Baslik,Link,Aciklama,Tags,EklenmeTarihi,SonGosterim,HatirlamaSayisi,Durum
+"ElevenLabs","https://elevenlabs.io","AI sesklonlama","ai, ses, tool","2026-01-05","2026-12-14",2,"hazir"
+"Midjourney","#","Metinden görsel AI","ai, görsel, sanat","2026-01-07","",0,"arsiv"
 ```
+
+> Eski dosyalarda `SonGosterim`, `HatirlamaSayisi`, `Durum` kolonları yoksa uygulama varsayılanlarla doldurur.
 
 > **Not**: `x, y, z` koordinatları runtime'da hesaplanır, CSV'ye kaydedilmez.
 
@@ -236,9 +259,9 @@ model = SentenceTransformer('all-MiniLM-L6-v2')
 
 ### UMAP Parametreleri
 ```python
-# app.py satır 82-85
-n_neighbors = min(15, len(dataframe) - 1)  # Komşuluk boyutu
-min_dist = 0.1  # Nokta mesafesi (kodu içinde hardcoded)
+# src/vector_store.py (project_3d_coordinates)
+n_neighbors = min(15, max(2, n_items - 1))  # Komşuluk boyutu
+UMAP(n_components=3, metric="cosine", random_state=42, compatibility_layout=True)
 ```
 
 ---
@@ -310,6 +333,6 @@ Telif bildirimini koruduğun sürece kişisel ve ticari olarak özgürce kullana
 
 **v0.6 - Production Ready** 🚀
 
-[Demo](#) | [Dokümantasyon](FUTURE_VISION.md) | [İssues](#)
+[Demo](https://sematicgalaxycontext-ysbtyhl4rqg7ijsja43fs4.streamlit.app/) | [Plan](PLAN_ETKILESIM.md) | [Issues](https://github.com/erkinavcii/SemanticGalaxyContext/issues)
 
 </div>

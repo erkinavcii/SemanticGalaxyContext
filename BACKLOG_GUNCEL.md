@@ -32,6 +32,12 @@
 
 ---
 
+## 1b. Aralık 2026 Turu ✅
+- [x] **Leksikal skor tam kelime eşleşmesi** ✅ (commit cc1d716): "ai" sorgusu artık "Detail" içinde eşleşmiyor.
+- [x] **Embedding önbelleği budama** ✅ (commit fe044a8): Silinen/düzenlenen kayıtların vektörleri ve 3D koordinatları önbellekten atılıyor.
+- [x] **Bağımlılık yükseltmesi** ✅ (commit e48b107): Streamlit 1.65, sentence-transformers 6.3, umap-learn 0.6, NumPy 2; eski sabitlemeler temiz kurulumda çalışmıyordu (pyarrow ↔ NumPy 1.26).
+- [ ] **İç ağ adreslerine istek engeli (`enrich.py`)**: Henüz yapılmadı.
+
 ## 2. Görselleştirme Kararı (Seçenek B Uygulandı ✅)
 
 - **Seçenek A — Gelişmiş Kozmik Plotly + Yön Vektörleri / Takımyıldız Toggle**: *(Seçilmedi)*
@@ -48,12 +54,12 @@
 ### Güvenlik, Mimari & CI (`fable.md` Görev 1–3)
 - [x] ~~**Canlı demo yönetici parolası (`fable.md` Görev 1)**~~ *(İptal — Kullanıcı kararıyla şifre eklenmeyecek)*
 - [ ] **Tam katman ayrımı (`fable.md` Görev 2)**: Veri ve ML iş mantığının `src/data.py` + `src/engine.py` modüllerine ayrılması; `app.py` içinde yalnızca Streamlit UI ve `@st.cache_*` sarmalayıcılarının bırakılması.
-- [ ] **GitHub Actions CI (`fable.md` Görev 3)**: `.github/workflows/ci.yml` ve `requirements-dev.txt` ile `ruff` + `pytest` çalıştırılması (ağır ML kurulumu olmadan saf mantık testleri).
+- [x] **GitHub Actions CI (`fable.md` Görev 3)** ✅ (commit 281b4f5): `.github/workflows/ci.yml` ve `requirements-dev.txt` ile `ruff` + `pytest` çalıştırılması (ağır ML kurulumu olmadan saf mantık testleri). Ek olarak `smoke` işi gerçek modelle `scripts/smoke_test.py` çalıştırır; Python 3.10 ve 3.12.
 
 ### Çok Kanallı Yakalama & Veri Katmanı (`PLAN_ETKILESIM.md` Faz 2–4)
 - [ ] **Paylaşılan kalıcı veritabanı (`PLAN_ETKILESIM.md` Faz 2, `P2.1`–`P2.3`, K4–K5)**: Supabase / Postgres katmanı (`src/store.py`, `src/inbox.py`); `DATA_BACKEND` anahtarı ile herkese açık demoda `data.csv` korunurken kişisel verinin ayrılması *(Faz 2 yapılacaksa `fable.md` Görev 4 yerel SQLite adımı atlanır)*.
 - [ ] **Telegram Botu (`PLAN_ETKILESIM.md` Faz 2, `P2.4`–`P2.5`)**: Telefondan saniyeler içinde paylaş → kaydet + anında hafif link zenginleştirme (`bot/main.py`).
-- [ ] **Günlük/akşam hatırlatma döngüsü (`PLAN_ETKILESIM.md` Faz 3, `P3.1`–`P3.3`)**: Eksik notlar için `"Bu neydi?"` tamamlama akışı ve günlük hatırlatma (`src/recall.py`, `bot/recall_jobs.py`, `"🧠 Bugün Hatırla"`).
+- [ ] **Günlük/akşam hatırlatma döngüsü (`PLAN_ETKILESIM.md` Faz 3, `P3.1`–`P3.3`)** — web tarafı ✅ (commit 99ace1f), bot tarafı (`bot/recall_jobs.py`) bekliyor: Eksik notlar için `"Bu neydi?"` tamamlama akışı ve günlük hatırlatma (`src/recall.py`, `bot/recall_jobs.py`, `"🧠 Bugün Hatırla"`).
 - [ ] **Toplu içe aktarma (`PLAN_ETKILESIM.md` Faz 4, `P4.1`–`P4.2`)**: Instagram kaydedilenler JSON ve tarayıcı yer imleri HTML/JSON içe aktarma (`src/bookmarks_html.py`).
 
 ### Ürün & Galaksi Etkileşim Özellikleri (Sonraki Adımlar)
@@ -61,7 +67,7 @@
 - [x] **Arama ↔ Galaksi senkronizasyonu** ✅: Tab 1'deki aktif sorgu `src/galaxy_3d.py` içinde `"Sorgu Yıldızı"` (`query_beacon`) olarak konumlanıp Top-3 sonuca lazer bağı çekiyor.
 - [x] **Yıldıza tıklama → Detay & En Yakın Semantik Komşular paneli** ✅: Three.js HUD içindeki sağ detay kartında içerik önizlemesi, güvenli URL ve tıklanabilir semantik komşu uçuşları eklendi *(Telegram/harici DB entegrasyonu için `PLAN_ETKILESIM.md` Faz 5 devam edecek)*.
 - [ ] **Otomatik kümeleme & bölge isimlendirme**: HDBSCAN/KMeans ile kümelerin çıkarılması ve haritada otomatik bölge etiketleme.
-- [ ] **Kopya (Duplicate) URL & yüksek benzerlik (`> 0.90`) uyarısı**: Kayıt ekleme sırasında aynı URL veya çok yüksek semantik benzerlik için erken uyarı.
+- [x] **Kopya (Duplicate) URL & yüksek benzerlik (`≥ 0.90`) uyarısı** ✅ (commit 2829c1d): Kayıt ekleme sırasında aynı URL veya çok yüksek semantik benzerlik için erken uyarı.
 
 ### Repo & Dokümantasyon Hijyeni
 - [ ] **Eski/çakışan `.md` plan dosyalarının arşivlenmesi**: Kök dizindeki eski plan/bağlam dosyalarının (`FUTURE_VISION.md`, `FUTURISTIC_UPDATES_2025.md`, `IMPLEMENTATION_PLAN.md`, `RoadmapAlternative2025.md`, `TASK_PROGRESS.md`, `modelkullanımıneden.md`, `PROJECT_CONTEXT.txt`) `docs/archive/` altına toplanması.

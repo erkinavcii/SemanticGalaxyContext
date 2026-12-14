@@ -691,7 +691,7 @@ streamlit import etmeden) tamamlanmış olmalı.
 
 ## 5. Faz 3 — Hatırlatma Döngüsü (projenin asıl amacı)
 
-### P3.1 `src/recall.py` seçim fonksiyonu
+### P3.1 `src/recall.py` seçim fonksiyonu ✅ (commit 99ace1f)
 - **Neden**: "Kaydedip unutma" problemine doğrudan çözüm. FUTURISTIC_UPDATES_2025.md 1.4'teki "Akıllı Şans"
   fikrinin somut hali.
 - **Bağımlılık**: P2.1 (`son_gosterim`, `gosterim_sayisi` kolonları)
@@ -720,7 +720,7 @@ streamlit import etmeden) tamamlanmış olmalı.
 
 ---
 
-### P3.3 Streamlit'te "🧠 Bugün Hatırla"
+### P3.3 Streamlit'te "🧠 Bugün Hatırla" ✅ (commit 99ace1f; ✅/✏️/🗄️ aksiyonları web'de de var)
 - **Neden**: Uygulamayı açınca da aynı döngü görünsün. Bu hafif sürümdür; ✅/🗄️ aksiyonları Telegram'dadır.
 - **Bağımlılık**: P3.1
 - **Adımlar**: Liste & Arama sekmesinin (`with tab1:`) en üstüne:
