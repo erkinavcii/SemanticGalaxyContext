@@ -3,7 +3,7 @@
 [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://sematicgalaxycontext-ysbtyhl4rqg7ijsja43fs4.streamlit.app/)
 
 > ⚠️ **Demo notu**: Streamlit Cloud'un dosya sistemi geçicidir — canlı demoda eklenen/silinen kayıtlar uygulama yeniden başladığında repo'daki `data.csv`'ye döner. Kalıcı kullanım için projeyi lokal çalıştırın.
-![Version](https://img.shields.io/badge/version-0.8.1-blue)
+![Version](https://img.shields.io/badge/version-0.9.0-blue)
 ![Python](https://img.shields.io/badge/python-3.10–3.13-green)
 [![CI](https://github.com/erkinavcii/SemanticGalaxyContext/actions/workflows/ci.yml/badge.svg)](https://github.com/erkinavcii/SemanticGalaxyContext/actions/workflows/ci.yml)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -281,7 +281,16 @@ UMAP(n_components=3, metric="cosine", random_state=42, compatibility_layout=True
 
 ## 🗺️ Roadmap
 
-### ✅ Tamamlanan (v0.6)
+### ✅ Tamamlanan (v0.9)
+- [x] 🧠 Bugün Hatırla döngüsü (Hatırladım / Not ekle / Arşivle)
+- [x] Aynı link ve çok benzer kayıt kontrolü
+- [x] Tam kelime eşleşmeli leksikal skor
+- [x] Silinen kayıtları budayan embedding önbelleği
+- [x] GitHub Actions CI (ruff, pytest, smoke test)
+- [x] Streamlit 1.65, sentence-transformers 6, NumPy 2'ye yükseltme
+
+### ✅ Tamamlanan (v0.6–v0.8)
+- [x] Three.js 3D galaksi, kamera uçuşu, semantik komşular
 - [x] Semantik arama & tag filtresi
 - [x] AND/OR logic
 - [x] Word cloud & analytics
@@ -331,7 +340,7 @@ Telif bildirimini koruduğun sürece kişisel ve ticari olarak özgürce kullana
 
 <div align="center">
 
-**v0.6 - Production Ready** 🚀
+**v0.9.0** 🚀
 
 [Demo](https://sematicgalaxycontext-ysbtyhl4rqg7ijsja43fs4.streamlit.app/) | [Plan](PLAN_ETKILESIM.md) | [Issues](https://github.com/erkinavcii/SemanticGalaxyContext/issues)
 
