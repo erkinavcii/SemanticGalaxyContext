@@ -36,9 +36,13 @@ def compute_incremental_embeddings(
     Yinelenen eksik metinler tek seferde `encode_fn` ile hesaplanır; döndürülen
     istatistiklerde `cached` önbellekten karşılanan giriş sayısını, `computed` ise
     yeni hesaplanan benzersiz metin sayısını gösterir.
+
+    Aynı modelin artık kullanılmayan (silinmiş/düzenlenmiş kayıtlara ait) vektörleri
+    önbellekten atılır; `pruned` atılan vektör sayısıdır. Diğer modellerin vektörlerine
+    dokunulmaz.
     """
     if not texts:
-        return np.empty((0, 0), dtype=np.float32), {"total": 0, "cached": 0, "computed": 0}
+        return np.empty((0, 0), dtype=np.float32), {"total": 0, "cached": 0, "computed": 0, "pruned": 0}
 
     if memory_cache is None:
         memory_cache = {}
@@ -72,6 +76,14 @@ def compute_incremental_embeddings(
             new_vecs = new_vecs.reshape(len(missing_texts), -1)
         for idx, key in enumerate(missing_keys):
             memory_cache[key] = np.asarray(new_vecs[idx], dtype=np.float32).reshape(-1)
+
+    live_keys = set(keys)
+    model_prefix = f"{model_name}:"
+    stale_keys = [k for k in memory_cache if k.startswith(model_prefix) and k not in live_keys]
+    for key in stale_keys:
+        del memory_cache[key]
+
+    if missing_texts or stale_keys:
         try:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
             np.savez_compressed(cache_path, **memory_cache)
@@ -79,7 +91,12 @@ def compute_incremental_embeddings(
             pass
 
     matrix = np.vstack([memory_cache[k] for k in keys]).astype(np.float32)
-    stats = {"total": len(texts), "cached": cached_count, "computed": len(missing_texts)}
+    stats = {
+        "total": len(texts),
+        "cached": cached_count,
+        "computed": len(missing_texts),
+        "pruned": len(stale_keys),
+    }
     return matrix, stats
 
 
@@ -132,6 +149,10 @@ def project_3d_coordinates(
 
     if is_valid:
         coords_map = umap_state.setdefault("coords", {})
+        live_keys = set(keys)
+        stale_coord_keys = [k for k in coords_map if k not in live_keys]
+        for key in stale_coord_keys:
+            del coords_map[key]
         missing_indices: list[int] = []
         seen_missing: set[str] = set()
         for idx, key in enumerate(keys):
@@ -143,6 +164,7 @@ def project_3d_coordinates(
             new_proj = umap_state["model"].transform(emb[missing_indices])
             for pos, idx in enumerate(missing_indices):
                 coords_map[keys[idx]] = np.asarray(new_proj[pos], dtype=np.float32).reshape(3)
+        if missing_indices or stale_coord_keys:
             _save_umap_state(state_path, umap_state)
 
         coords = np.vstack([coords_map[k] for k in keys]).astype(np.float32)
