@@ -254,6 +254,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     height: 100%;
     display: block;
     cursor: grab;
+    touch-action: none;
   }
   #galaxy-canvas.dragging { cursor: grabbing; }
   #galaxy-canvas.hovering { cursor: pointer; }
@@ -1335,6 +1336,18 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     if (shouldFly && id !== null && nodeVec3[id]) {
       flyToPoint(nodeVec3[id], 10.5);
     }
+    notifyBridge(id);
+  }
+
+  // Mobil köprü (PLAN_MOBIL M4.4): Flutter WebView'ı GalaxyBridge kanalını ekler.
+  // Tarayıcıda/Streamlit'te bu nesne yoktur, hiçbir şey yapılmaz.
+  function notifyBridge(id) {
+    const bridge = window.GalaxyBridge;
+    if (!bridge || typeof bridge.postMessage !== "function") return;
+    const node = id === null ? null : nodes[id];
+    try {
+      bridge.postMessage(JSON.stringify({ tip: "secim", id: node && node.rid ? node.rid : null }));
+    } catch (e) { /* köprü hatası görselleştirmeyi durdurmasın */ }
   }
 
   document.getElementById("detail-close").addEventListener("click", function () {
@@ -1451,7 +1464,28 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     return bestId;
   }
 
+  // Dokunmatik: iki parmakla yakınlaştırma (pinch). Aktif parmaklar izlenir.
+  const activePointers = new Map();
+  let pinchStartDist = 0;
+  let pinchStartRadius = 0;
+
+  function pinchDistance() {
+    const pts = Array.from(activePointers.values());
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
   canvas.addEventListener("pointerdown", function (ev) {
+    activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (activePointers.size === 2) {
+      isDragging = false;
+      canvas.classList.remove("dragging");
+      pinchStartDist = pinchDistance();
+      pinchStartRadius = camState.desiredRadius;
+      autoRotate = false;
+      updateRotateBtn();
+      return;
+    }
+    if (activePointers.size > 2) return;
     isDragging = true;
     pointerDown = { x: ev.clientX, y: ev.clientY };
     prevPointer = { x: ev.clientX, y: ev.clientY };
@@ -1459,6 +1493,14 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
   });
 
   window.addEventListener("pointermove", function (ev) {
+    if (activePointers.has(ev.pointerId)) {
+      activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    }
+    if (activePointers.size === 2 && pinchStartDist > 0) {
+      const ratio = pinchStartDist / Math.max(1, pinchDistance());
+      camState.desiredRadius = Math.max(4.5, Math.min(52.0, pinchStartRadius * ratio));
+      return;
+    }
     if (isDragging) {
       const dx = ev.clientX - prevPointer.x;
       const dy = ev.clientY - prevPointer.y;
@@ -1481,7 +1523,20 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     }
   });
 
+  function releasePointer(ev) {
+    activePointers.delete(ev.pointerId);
+    if (activePointers.size < 2) pinchStartDist = 0;
+  }
+  window.addEventListener("pointercancel", function (ev) {
+    releasePointer(ev);
+    isDragging = false;
+    canvas.classList.remove("dragging");
+  });
+
   window.addEventListener("pointerup", function (ev) {
+    const wasPinch = activePointers.size >= 2;
+    releasePointer(ev);
+    if (wasPinch) return;
     if (!isDragging) return;
     isDragging = false;
     canvas.classList.remove("dragging");

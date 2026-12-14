@@ -177,3 +177,10 @@ def test_render_galaxy_html_contains_three_hud_and_xss_protection():
     assert "<\\/script>" in html
     # JSON yükü düzgün parse edilebilmeli
     assert json.loads(json.dumps(payload))["nodes"][0]["title"].startswith("X</script>")
+
+
+def test_render_galaxy_html_has_mobile_bridge_and_pinch():
+    html = render_galaxy_html(prepare_galaxy_payload(pd.DataFrame(), np.empty((0, 0))))
+    assert "window.GalaxyBridge" in html
+    assert "touch-action: none" in html
+    assert "activePointers" in html
