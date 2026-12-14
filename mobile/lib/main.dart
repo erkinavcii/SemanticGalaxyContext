@@ -9,6 +9,7 @@ import 'src/notifications/daily_reminder.dart';
 import 'src/router.dart';
 import 'src/util/share_text.dart';
 import 'src/widgets.dart';
+import 'src/widgets/galaxy_splash.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,10 +36,17 @@ Future<void> main() async {
 }
 
 class SemanticGalaxyApp extends ConsumerStatefulWidget {
-  const SemanticGalaxyApp({super.key, this.listenToShares = true});
+  const SemanticGalaxyApp({
+    super.key,
+    this.listenToShares = true,
+    this.showSplash = true,
+  });
 
   /// Testlerde paylaşım eklentisi devre dışı bırakılır.
   final bool listenToShares;
+
+  /// Açılışta ışınlı takımyıldız animasyonu gösterilsin mi.
+  final bool showSplash;
 
   @override
   ConsumerState<SemanticGalaxyApp> createState() => _SemanticGalaxyAppState();
@@ -94,6 +102,10 @@ class _SemanticGalaxyAppState extends ConsumerState<SemanticGalaxyApp> {
       darkTheme: buildTheme(),
       themeMode: ThemeMode.dark,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => GalaxySplashOverlay(
+        enabled: widget.showSplash,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }
