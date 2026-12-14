@@ -1,21 +1,30 @@
 import dataclasses
-import os
 
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-from sentence_transformers import SentenceTransformer
 from wordcloud import WordCloud
 
+from src.data import (
+    COLUMNS,
+    DATA_FILE,
+    build_new_record,
+    get_unique_tags,
+    normalize_records,
+    read_records,
+    tag_mask,
+    today_str,
+    write_records,
+)
 from src.duplicates import find_duplicate_link, find_similar
-from src.enrich import canonical_url, detect_source, enrich
+from src.engine import load_sentence_transformer, recall_updates, suggest_tags
+from src.enrich import canonical_url, enrich
 from src.galaxy_3d import prepare_galaxy_payload, render_galaxy_html
 from src.recall import (
     DURUM_ARSIV,
     DURUMLAR,
     build_recall_frame,
-    ensure_recall_columns,
     pick_for_recall,
     recall_id,
 )
@@ -43,17 +52,13 @@ st.set_page_config(page_title="My Semantic Brain", layout="wide")
 def load_model():
     # Çok dilli model Türkçe açıklamalarda çok daha iyi sonuç verir.
     # İndirilemezse (ağ/SSL kısıtı) cache'teki İngilizce modele düşülür.
-    primary_name = "paraphrase-multilingual-MiniLM-L12-v2"
-    fallback_name = "all-MiniLM-L6-v2"
-    try:
-        return SentenceTransformer(primary_name), primary_name
-    except Exception:
+    loaded_model, loaded_name, fell_back = load_sentence_transformer()
+    if fell_back:
         st.warning(
             "⚠️ Çok dilli model indirilemedi; cache'teki all-MiniLM-L6-v2 kullanılıyor "
             "(Türkçe arama kalitesi düşük olabilir)."
         )
-        # local_files_only: ağa hiç çıkmadan HF cache'inden yükler (SSL/proxy kısıtlarında da çalışır)
-        return SentenceTransformer(fallback_name, local_files_only=True), fallback_name
+    return loaded_model, loaded_name
 
 
 model, model_name = load_model()
@@ -63,15 +68,6 @@ model, model_name = load_model()
 @st.cache_data
 def clean_tags_cached(tag_input):
     return clean_tags(tag_input)
-
-
-def get_unique_tags(dataframe):
-    all_tags = set()
-    if not dataframe.empty:
-        for tags in dataframe["Tags"].fillna("").astype(str):
-            splitted = [t.strip() for t in tags.split(",") if t.strip()]
-            all_tags.update(splitted)
-    return sorted(list(all_tags))
 
 
 @st.cache_data
@@ -100,65 +96,9 @@ def get_tag_vectors(tags_tuple: tuple[str, ...], active_model_name: str) -> np.n
 
 
 # --- 3. VERİ YÖNETİMİ ---
-DATA_FILE = "data.csv"
-# CSV'ye yazılan tek kolon listesi; hesaplanan kolonlar (x, y, z, Benzerlik) asla dosyaya gitmez
-COLUMNS = [
-    "Baslik",
-    "Link",
-    "Aciklama",
-    "Tags",
-    "Kaynak",
-    "Gorsel",
-    "EklenmeTarihi",
-    "SonGosterim",
-    "HatirlamaSayisi",
-    "Durum",
-]
-# "Bugün Hatırla" günü kullanıcının saat dilimine göre döner (sunucu UTC olabilir)
-APP_TZ = "Europe/Istanbul"
-
-
 @st.cache_data
 def load_data():
-    if not os.path.exists(DATA_FILE):
-        data = {
-            "Baslik": ["ElevenLabs", "Midjourney", "Notion AI", "ChatGPT", "Blender"],
-            "Link": [
-                "https://elevenlabs.io",
-                "https://www.midjourney.com",
-                "https://www.notion.so",
-                "https://chatgpt.com",
-                "https://www.blender.org",
-            ],
-            "Aciklama": [
-                "Yapay zeka ile ses kopyalama ve metinden ses üretme aracı.",
-                "Metinden görsel oluşturan yapay zeka sanat aracı.",
-                "Not alma uygulaması içinde yapay zeka asistanı.",
-                "Sohbet edebilen, kod yazan yapay zeka asistanı.",
-                "3 boyutlu modelleme ve animasyon programı.",
-            ],
-            "Tags": [
-                "ai, ses, tool",
-                "ai, görsel, sanat",
-                "ai, ofis, not",
-                "ai, chat, bot",
-                "tasarım, 3d, modelleme",
-            ],
-        }
-        pd.DataFrame(data).to_csv(DATA_FILE, index=False)
-
-    raw_df = pd.read_csv(DATA_FILE)
-    # Eski 4 kolonlu CSV'ler ve yedekler için eksik kolonları tamamla
-    for col in COLUMNS:
-        if col not in raw_df.columns:
-            raw_df[col] = ""
-    extra = ["Link", "Kaynak", "Gorsel", "EklenmeTarihi"]
-    raw_df[extra] = raw_df[extra].fillna("").astype(str)
-    raw_df["Kaynak"] = [
-        k or (detect_source(canonical_url(link)) if canonical_url(link) else "web")
-        for k, link in zip(raw_df["Kaynak"], raw_df["Link"])
-    ]
-    return ensure_recall_columns(raw_df)[COLUMNS].copy()
+    return read_records(DATA_FILE)
 
 
 def _invalidate_data_caches():
@@ -356,10 +296,7 @@ def suggest_tags_callback(existing_tags: list[str]):
         dtype=np.float32,
     )
     tags_vec = get_tag_vectors(tuple(existing_tags), model_name)
-    sims = np.dot(tags_vec, desc_vec.T).flatten()
-
-    top_indices = np.argsort(sims)[::-1][:5]
-    suggested_tags = [existing_tags[i] for i in top_indices if sims[i] > 0.25]
+    suggested_tags = suggest_tags(desc_vec[0], tags_vec, existing_tags)
 
     if suggested_tags:
         result_str = ", ".join(suggested_tags)
@@ -383,7 +320,7 @@ def refit_galaxy_callback():
 
 # --- BUGÜN HATIRLA ---
 def _today_str() -> str:
-    return pd.Timestamp.now(tz=APP_TZ).strftime("%Y-%m-%d")
+    return today_str()
 
 
 def _update_record(rid: str, make_updates) -> bool:
@@ -396,24 +333,23 @@ def _update_record(rid: str, make_updates) -> bool:
     label = rows.index[ids.index(rid)]
     for col, value in make_updates(rows.loc[label]).items():
         rows.loc[label, col] = value
-    ensure_recall_columns(rows)[COLUMNS].to_csv(DATA_FILE, index=False)
+    write_records(rows, DATA_FILE)
     _invalidate_data_caches()
     return True
 
 
-def recall_remembered_callback(rid: str, title: str):
-    def updates(row):
-        return {"HatirlamaSayisi": int(row["HatirlamaSayisi"]) + 1, "SonGosterim": _today_str()}
+def _recall_action(rid: str, action: str, note: str = "") -> bool:
+    today = _today_str()
+    return _update_record(rid, lambda row: recall_updates(row, action, today, note))
 
-    if _update_record(rid, updates):
+
+def recall_remembered_callback(rid: str, title: str):
+    if _recall_action(rid, "hatirladim"):
         st.session_state.recall_msg = ("success", f"✅ {title}: hatırlandı, daha seyrek sorulacak.")
 
 
 def recall_archive_callback(rid: str, title: str):
-    def updates(_row):
-        return {"Durum": DURUM_ARSIV, "SonGosterim": _today_str()}
-
-    if _update_record(rid, updates):
+    if _recall_action(rid, "arsivle"):
         st.session_state.recall_msg = ("info", f"🗄️ {title} arşivlendi. Veri Yönetimi'nden geri alabilirsin.")
 
 
@@ -424,11 +360,7 @@ def recall_note_callback(rid: str, title: str):
         st.session_state.recall_msg = ("warning", "Önce notu yaz.")
         return
 
-    def updates(row):
-        current = str(row["Aciklama"]).strip()
-        return {"Aciklama": f"{current} {note}".strip(), "SonGosterim": _today_str()}
-
-    if _update_record(rid, updates):
+    if _recall_action(rid, "not", note):
         st.session_state[note_key] = ""
         st.session_state.recall_msg = ("success", f"✏️ {title}: not açıklamaya eklendi.")
 
@@ -600,24 +532,19 @@ with st.sidebar:
             else:
                 new_data = pd.DataFrame(
                     [
-                        {
-                            "Baslik": new_title,
-                            "Link": link,
-                            "Aciklama": new_desc,
-                            "Tags": final_tags,
-                            "Kaynak": detect_source(link) if link else "web",
+                        build_new_record(
+                            baslik=new_title,
+                            link=link,
+                            aciklama=new_desc,
+                            tags=final_tags,
                             # Görsel sadece linkten doldurulan link hâlâ aynıysa kaydedilir
-                            "Gorsel": meta.get("image", "") if meta.get("url") == link else "",
-                            "EklenmeTarihi": pd.Timestamp.now(tz=APP_TZ).strftime("%Y-%m-%d"),
-                            "SonGosterim": "",
-                            "HatirlamaSayisi": 0,
-                            "Durum": "hazir",
-                        }
+                            gorsel=meta.get("image", "") if meta.get("url") == link else "",
+                        )
                     ]
                 )
                 # mode='a' ile ekleme kolon sayısı değişince CSV'yi bozar; dosyayı tam şemayla yeniden yaz
                 all_rows = pd.concat([current_rows, new_data], ignore_index=True)
-                all_rows[COLUMNS].to_csv(DATA_FILE, index=False)
+                write_records(all_rows, DATA_FILE)
 
                 st.session_state.data_saved = True
                 _invalidate_data_caches()
@@ -649,17 +576,7 @@ with st.sidebar:
                     uploaded_df["Tags"] = (
                         uploaded_df["Tags"].fillna("").astype(str).apply(clean_tags_cached)
                     )
-                    for col in COLUMNS:
-                        if col not in uploaded_df.columns:
-                            uploaded_df[col] = ""
-                    extra = ["Link", "Kaynak", "Gorsel", "EklenmeTarihi"]
-                    uploaded_df[extra] = uploaded_df[extra].fillna("").astype(str)
-                    uploaded_df["Kaynak"] = [
-                        k or (detect_source(canonical_url(link)) if canonical_url(link) else "web")
-                        for k, link in zip(uploaded_df["Kaynak"], uploaded_df["Link"])
-                    ]
-                    uploaded_df = ensure_recall_columns(uploaded_df)
-                    uploaded_df[COLUMNS].to_csv(DATA_FILE, index=False)
+                    write_records(normalize_records(uploaded_df), DATA_FILE)
                     _invalidate_data_caches()
                     st.success("✅ Yüklendi! Yenileniyor...")
                     st.rerun()
@@ -674,14 +591,7 @@ filtered_df = df.copy()
 if not show_archived:
     filtered_df = filtered_df[filtered_df["Durum"] != DURUM_ARSIV]
 if selected_tags:
-    def check_tags(row_tags):
-        row_tag_list = [t.strip() for t in str(row_tags).split(",") if t.strip()]
-        if use_and_logic:
-            return all(tag in row_tag_list for tag in selected_tags)
-        return any(tag in row_tag_list for tag in selected_tags)
-
-    mask = filtered_df["Tags"].apply(check_tags)
-    filtered_df = filtered_df[mask]
+    filtered_df = filtered_df[tag_mask(filtered_df, selected_tags, use_and_logic)]
 
 
 # --- SEKMELER ---
@@ -903,8 +813,7 @@ with tab3:
                 edited_df["Tags"] = (
                     edited_df["Tags"].fillna("").astype(str).apply(clean_tags_cached)
                 )
-                edited_df = ensure_recall_columns(edited_df)
-                edited_df[COLUMNS].to_csv(DATA_FILE, index=False)
+                write_records(edited_df, DATA_FILE)
                 _invalidate_data_caches()
                 st.success("✅ Güncellendi!")
                 st.rerun()
