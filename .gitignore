@@ -46,3 +46,8 @@ desktop.ini
 
 # Lint önbelleği
 .ruff_cache/
+
+# Mobil API: gizli anahtarlar ve önbellek (PLAN_MOBIL M3)
+.env
+deploy/.env
+.cache_api/

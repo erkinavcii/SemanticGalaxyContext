@@ -1,0 +1,15 @@
+.git
+.github
+.cache
+.cache_api
+.ruff_cache
+.pytest_cache
+**/__pycache__
+.env
+deploy/.env
+.streamlit/secrets.toml
+data.csv
+screenshots
+mobile
+*.md
+!api/**/*.md

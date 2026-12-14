@@ -1,0 +1,8 @@
+# Caddy alan adı için Let's Encrypt sertifikasını kendisi alır ve yeniler.
+{$API_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy api:8000
+}

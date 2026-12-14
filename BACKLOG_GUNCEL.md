@@ -64,10 +64,10 @@
 
 ### Mobil Sürüm (`PLAN_MOBIL.md`, Faz M)
 - [ ] **M0 Kararlar**: VPS, alan adı ve Supabase ücretsiz katman koşulları *(proje sahibi)*.
-- [ ] **M1 Katman ayrımı + ONNX int8 encoder**: `src/data.py`, `src/engine.py`, `src/onnx_encoder.py` + torch/ONNX skor karşılaştırması.
-- [ ] **M2 FastAPI (`api/`)**: arama, kayıt, Bugün Hatırla, galaksi uçları; `enrich.py` iç ağ engeli (zorunlu).
-- [ ] **M3 Supabase taşıma + VPS yayını** (Docker + Caddy).
-- [ ] **M4 Flutter uygulama (`mobile/`)**: paylaş menüsü, arama, ekleme, Bugün Hatırla, WebView galaksi.
+- [x] **M1 Katman ayrımı + ONNX encoder** ✅: `src/data.py`, `src/engine.py`, `src/onnx_encoder.py`; CI karşılaştırmasında fp32 torch ile birebir, int8 sırayı kaydırdığı için varsayılan fp32.
+- [x] **M2 FastAPI (`api/`)** ✅: arama, kayıt, Bugün Hatırla, galaksi uçları, `src/store.py` (CSV/Supabase); `enrich.py` iç ağ engeli.
+- [ ] **M3 Supabase taşıma + VPS yayını**: dosyalar hazır (`api/Dockerfile`, `deploy/`, `supabase/schema.sql`, `scripts/migrate_csv.py`); VPS'e kurulum M0 kararlarını bekliyor *(proje sahibi)*.
+- [ ] **M4 Flutter uygulama (`mobile/`)**: paylaş menüsü, arama, ekleme, Bugün Hatırla, WebView galaksi. Galaksi köprüsü (`GalaxyBridge`, pinch) ✅.
 - [ ] **M5 Cihaz testi + APK**, **M6 Dokümantasyon**.
 - Not: Telegram botu (P2.4–P2.5) M-K1 ile yapılmayacak.
 
