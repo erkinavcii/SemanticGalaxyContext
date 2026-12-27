@@ -7,7 +7,13 @@ import sys
 import numpy as np
 import pandas as pd
 
-from src.galaxy_3d import prepare_galaxy_payload, render_galaxy_html
+from src.galaxy_3d import (
+    CROWDED_FROM,
+    GALAXY_RADIUS,
+    MAX_DESC_CHARS,
+    prepare_galaxy_payload,
+    render_galaxy_html,
+)
 
 
 def test_no_streamlit_import():
@@ -184,3 +190,62 @@ def test_render_galaxy_html_has_mobile_bridge_and_pinch():
     assert "window.GalaxyBridge" in html
     assert "touch-action: none" in html
     assert "activePointers" in html
+
+
+def test_identical_texts_do_not_hide_each_other():
+    n = 12
+    df = pd.DataFrame(
+        {
+            "Baslik": ["@hesap · Instagram"] * n + ["Uzak"],
+            "Aciklama": [""] * n + ["x"],
+            "Tags": ["genel"] * (n + 1),
+            "Link": [f"https://www.instagram.com/p/K{i}/" for i in range(n + 1)],
+            "x": [1.0] * n + [5.0],
+            "y": [2.0] * n + [0.0],
+            "z": [3.0] * n + [0.0],
+        }
+    )
+    pos = np.array([node["pos"] for node in prepare_galaxy_payload(df, np.ones((n + 1, 4)))["nodes"]])
+    gaps = np.linalg.norm(pos[:n, None] - pos[None, :n], axis=2) + np.eye(n) * 9
+    assert gaps.min() > 0.2
+    assert np.linalg.norm(pos[:n] - pos[:n].mean(axis=0), axis=1).max() < 1.5
+
+
+def test_long_description_is_shortened_in_scene():
+    df = pd.DataFrame({"Baslik": ["a"], "Aciklama": ["uzun " * 1000], "Tags": ["t"], "Link": [""]})
+    desc = prepare_galaxy_payload(df, np.ones((1, 4)))["nodes"][0]["desc"]
+    assert len(desc) <= MAX_DESC_CHARS + 1 and desc.endswith("…")
+
+
+def _clustered_frame(n: int) -> pd.DataFrame:
+    rng = np.random.default_rng(3)
+    centers = np.vstack([np.eye(3), -np.eye(3)]) * 8
+    pts = centers[np.arange(n) % 6] + rng.normal(size=(n, 3)) * 0.05
+    return pd.DataFrame(
+        {
+            "Baslik": [f"k{i}" for i in range(n)],
+            "Aciklama": [""] * n,
+            "Tags": [f"grup {i % 6}" for i in range(n)],
+            "Link": [""] * n,
+            **{axis: pts[:, j] for j, axis in enumerate("xyz")},
+        }
+    )
+
+
+def test_crowded_clusters_open_up_but_stay_together():
+    n = 300
+    pos = np.array([x["pos"] for x in prepare_galaxy_payload(_clustered_frame(n), np.ones((n, 4)))["nodes"]])
+    gaps = np.linalg.norm(pos[:, None] - pos[None], axis=2) + np.eye(n) * 99
+    assert np.median(gaps.min(axis=1)) > 0.8  # önce ~0.03: hepsi tek leke görünüyordu
+    assert np.linalg.norm(pos, axis=1).max() <= GALAXY_RADIUS + 0.01
+    nearest = gaps.argmin(axis=1)
+    assert np.mean(nearest % 6 == np.arange(n) % 6) > 0.9
+
+
+def test_small_galaxy_layout_is_untouched():
+    df = _clustered_frame(CROWDED_FROM - 1)
+    pts = df[["x", "y", "z"]].to_numpy()
+    centered = pts - pts.mean(axis=0)
+    expected = centered * (GALAXY_RADIUS / np.linalg.norm(centered, axis=1).max())
+    pos = np.array([x["pos"] for x in prepare_galaxy_payload(df, np.ones((len(df), 4)))["nodes"]])
+    np.testing.assert_allclose(pos, expected, atol=1e-3)

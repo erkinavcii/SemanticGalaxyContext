@@ -23,6 +23,13 @@ COSMIC_PALETTE: tuple[str, ...] = (
     "#F87171",
 )
 
+# Detay kartına yeten uzunluk; binlerce karakterlik gönderi metinleri sahneyi megabaytlarca büyütmesin
+MAX_DESC_CHARS = 600
+
+GALAXY_RADIUS = 14.0
+# Bu sayıdan sonra yıldızlar küçülür ve üst üste binen kümeler açılır
+CROWDED_FROM = 40
+
 _ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 _THREE_JS_CACHE: str | None = None
 
@@ -68,6 +75,65 @@ def _normalize_embeddings_rows(embeddings: np.ndarray) -> np.ndarray:
     return arr / safe_norms
 
 
+def _spread_overlaps(points: np.ndarray, radius: float = 0.55) -> np.ndarray:
+    """Tam üst üste binen yıldızları noktanın çevresine küçük bir küme olarak dağıtır.
+
+    Metni birebir aynı kayıtların (ör. açıklaması olmayan aktarılmış gönderiler) vektörü, dolayısıyla
+    konumu da aynıdır; ayrılmazsa galakside tek yıldız gibi görünür ve yalnızca birine dokunulabilir.
+    """
+    groups: dict[tuple, list[int]] = {}
+    for idx, key in enumerate(map(tuple, np.round(points, 3))):
+        groups.setdefault(key, []).append(idx)
+    out = points.copy()
+    golden = np.pi * (3.0 - np.sqrt(5.0))
+    for members in groups.values():
+        n = len(members)
+        if n < 2:
+            continue
+        for order, idx in enumerate(members):
+            z = 1.0 - 2.0 * (order + 0.5) / n
+            r = np.sqrt(max(0.0, 1.0 - z * z))
+            spread = radius * max(1.0, (n / 8.0) ** (1.0 / 3.0))
+            out[idx] += spread * np.array([r * np.cos(golden * order), r * np.sin(golden * order), z])
+    return out
+
+
+def _relax_dense_clusters(points: np.ndarray, extent: float = GALAXY_RADIUS, steps: int = 40) -> np.ndarray:
+    """Yüzlerce kayıtta UMAP kümeleri tek bir beyaz lekeye dönmesin diye çok yakın yıldızları iter.
+
+    Komşuluklar korunur, yalnızca birbirine `min_gap`ten yakın olanlar araları açılana kadar ayrılır.
+    Az kayıtlı galakside (canlı demo) konumlara dokunulmaz.
+    """
+    n = len(points)
+    if n < CROWDED_FROM:
+        return points
+    from scipy.spatial import cKDTree  # scikit-learn ile gelir
+
+    min_gap = 0.62 * 2.0 * extent / n ** (1.0 / 3.0) / 1.6
+    out = points.astype(np.float64).copy()
+    for _ in range(steps):
+        pairs = cKDTree(out).query_pairs(min_gap, output_type="ndarray")
+        if len(pairs) == 0:
+            break
+        a, b = pairs[:, 0], pairs[:, 1]
+        delta = out[a] - out[b]
+        dist = np.maximum(np.linalg.norm(delta, axis=1), 1e-6)
+        push = delta * ((min_gap - dist) / dist * 0.5)[:, None]
+        move, hits = np.zeros_like(out), np.zeros(n)
+        for idx, step in ((a, push), (b, -push)):
+            np.add.at(move, idx, step)
+            np.add.at(hits, idx, 1.0)
+        # Kalabalık bölgede itmeler birikip yıldızları fırlatmasın: karekökle yumuşat
+        out += move / np.sqrt(np.maximum(hits, 1.0))[:, None]
+    out -= out.mean(axis=0)
+    reach = float(np.linalg.norm(out, axis=1).max())
+    return out * (extent / reach) if reach > extent else out
+
+
+def _shorten(text: str, limit: int = MAX_DESC_CHARS) -> str:
+    return text if len(text) <= limit else text[:limit].rstrip() + "…"
+
+
 def prepare_galaxy_payload(
     df: pd.DataFrame,
     embeddings: np.ndarray,
@@ -96,12 +162,14 @@ def prepare_galaxy_payload(
     radii = np.linalg.norm(centered, axis=1)
     max_radius = float(np.max(radii)) if radii.size > 0 else 0.0
     if n_items > 1 and max_radius > 1e-8:
-        scaled = centered * (14.0 / max_radius)
+        scaled = centered * (GALAXY_RADIUS / max_radius)
     else:
         scaled = np.zeros((n_items, 3), dtype=np.float64)
+    if n_items > 1:
+        scaled = _relax_dense_clusters(_spread_overlaps(scaled))
 
     titles = [_safe_str(v, f"Kayıt #{i + 1}") for i, v in enumerate(df.get("Baslik", [""] * n_items))]
-    descs = [_safe_str(v) for v in df.get("Aciklama", [""] * n_items)]
+    descs = [_shorten(_safe_str(v)) for v in df.get("Aciklama", [""] * n_items)]
     links = [safe_display_url(v) for v in df.get("Link", [""] * n_items)]
     sources = [
         _safe_str(v, "web")
@@ -407,6 +475,8 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     left: 14px;
     z-index: 10;
     max-width: min(460px, calc(100% - 28px));
+    max-height: 40%;
+    overflow-y: auto;
     padding: 8px 10px;
     border-radius: 12px;
     display: flex;
@@ -596,6 +666,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     .mode-btn, .ctrl-btn { padding: 4px 9px; font-size: 11px; }
     #hud-top-right { top: 86px; }
     #detail-card { top: 142px; max-height: calc(100% - 192px); }
+    #legend-panel { max-height: 104px; }
   }
 </style>
 </head>
@@ -697,6 +768,11 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
 
   const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 220);
 
+  // Kalabalık galakside yıldızlar küçülür; dikey ekranda (telefon) kamera geriden başlar ki kenarlar kesilmesin
+  const crowdScale = nodes.length < __CROWDED_FROM__ ? 1.0 : Math.max(0.3, Math.pow(__CROWDED_FROM__ / nodes.length, 0.42));
+  const startAspect = (root.clientWidth || 16) / (root.clientHeight || 9);
+  const homeRadius = nodes.length >= __CROWDED_FROM__ && startAspect < 0.8 ? 40.0 : 28.0;
+
   // --- Durum değişkenleri ---
   let currentMode = "constellation";
   let autoRotate = true;
@@ -711,11 +787,11 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
   const camState = {
     theta: 0.72,
     phi: 1.18,
-    radius: 28.0,
+    radius: homeRadius,
     target: new THREE.Vector3(0, 0, 0),
     desiredTheta: 0.72,
     desiredPhi: 1.18,
-    desiredRadius: 28.0,
+    desiredRadius: homeRadius,
     desiredTarget: new THREE.Vector3(0, 0, 0),
   };
 
@@ -736,7 +812,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
 
   function resetCamera() {
     camState.desiredTarget.set(0, 0, 0);
-    camState.desiredRadius = 28.0;
+    camState.desiredRadius = homeRadius;
     camState.desiredPhi = 1.18;
   }
 
@@ -881,6 +957,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
     uniforms: {
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) },
       uTime: { value: 0.0 },
+      uCrowdScale: { value: crowdScale },
     },
     vertexShader: [
       "attribute vec3 aColor;",
@@ -889,6 +966,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
       "attribute float aHighlight;",
       "uniform float uPixelRatio;",
       "uniform float uTime;",
+      "uniform float uCrowdScale;",
       "varying vec3 vColor;",
       "varying float vOpacity;",
       "varying float vHighlight;",
@@ -902,6 +980,7 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
       "  float pulse = 1.0 + 0.09 * aHighlight * sin(uTime * 3.2 + position.x);",
       "  float dist = max(6.0, -mvPos.z);",
       "  gl_PointSize = clamp((aSize * pulse * uPixelRatio) * (32.0 / dist), 24.0, 140.0);",
+      "  gl_PointSize *= mix(uCrowdScale, 1.0, aHighlight);",
       "  gl_Position = projectionMatrix * mvPos;",
       "}",
     ].join("\n"),
@@ -1678,4 +1757,5 @@ def render_galaxy_html(payload: dict, three_js_source: str | None = None) -> str
 </body>
 </html>"""
 
+    template = template.replace("__CROWDED_FROM__", str(CROWDED_FROM))
     return template.replace("__THREE_JS__", three_code).replace("__PAYLOAD_JSON__", payload_json)
