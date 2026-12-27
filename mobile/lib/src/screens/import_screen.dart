@@ -169,6 +169,10 @@ class ImportScreen extends ConsumerWidget {
             ),
         ]),
       ],
+      if (s.kategoriUyari.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        _Notice(s.kategoriUyari),
+      ],
       const SizedBox(height: 24),
       FilledButton.icon(
         onPressed: () {

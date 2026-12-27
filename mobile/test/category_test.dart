@@ -145,7 +145,7 @@ void main() {
   testWidgets('aktarma sonunda dağılım görünür, dokununca o kategori açılır', (tester) async {
     final api = CategoryApi([bm('1', 'Fırında makarna', 'Yemek'), bm('2', 'Sakin koy', 'Gezi')])
       ..counts = const ImportCounts(
-          zatenVar: 3, kategoriVerilen: 3, kategoriler: {kKategorisiz: 5, 'Gezi': 1, 'Yemek': 2});
+          zatenVar: 3, kategoriVerilen: 3, kategoriler: {kKategorisiz: 5, 'Gezi': 1, 'Yemek': 2}, kategoriUyari: 'Model açılamadı.');
     final c = await pumpApp(
       tester,
       api,
@@ -163,6 +163,7 @@ void main() {
     unawaited(c.read(routerProvider).push('/aktar'));
     await tester.pumpAndSettle();
     expect(find.text('3 gönderiye kategori verildi'), findsOneWidget);
+    expect(find.text('Model açılamadı.'), findsOneWidget);
     await tester.tap(find.widgetWithText(ActionChip, 'Gezi 1'));
     await tester.pumpAndSettle();
     expect(find.text('Sakin koy'), findsOneWidget);

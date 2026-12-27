@@ -22,6 +22,7 @@ class ImportState {
     this.hatali = 0,
     this.kategoriVerilen = 0,
     this.kategoriler = const {},
+    this.kategoriUyari = '',
     this.mesaj = '',
   });
 
@@ -39,6 +40,7 @@ class ImportState {
 
   /// Bu aktarımda işlenen gönderilerin kategorilere dağılımı.
   final Map<String, int> kategoriler;
+  final String kategoriUyari;
 
   /// Okuma hatası ya da durma nedeni.
   final String mesaj;
@@ -67,6 +69,7 @@ class ImportState {
     int? hatali,
     int? kategoriVerilen,
     Map<String, int>? kategoriler,
+    String? kategoriUyari,
     String? mesaj,
   }) =>
       ImportState(
@@ -78,6 +81,7 @@ class ImportState {
         hatali: hatali ?? this.hatali,
         kategoriVerilen: kategoriVerilen ?? this.kategoriVerilen,
         kategoriler: kategoriler ?? this.kategoriler,
+        kategoriUyari: kategoriUyari ?? this.kategoriUyari,
         mesaj: mesaj ?? this.mesaj,
       );
 }
@@ -163,6 +167,7 @@ class BulkImportNotifier extends Notifier<ImportState> {
           zatenVar: state.zatenVar + r.zatenVar,
           hatali: state.hatali + r.hata,
           kategoriVerilen: state.kategoriVerilen + r.kategoriVerilen,
+          kategoriUyari: r.kategoriUyari.isEmpty ? null : r.kategoriUyari,
           kategoriler: {
             ...state.kategoriler,
             for (final MapEntry(:key, :value) in r.kategoriler.entries) key: (state.kategoriler[key] ?? 0) + value,

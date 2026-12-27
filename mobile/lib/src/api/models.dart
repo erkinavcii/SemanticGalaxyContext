@@ -200,6 +200,7 @@ class ImportCounts {
     this.hata = 0,
     this.kategoriVerilen = 0,
     this.kategoriler = const {},
+    this.kategoriUyari = '',
   });
   final int eklendi;
   final int zatenVar;
@@ -211,12 +212,16 @@ class ImportCounts {
   /// Bu partide eklenen ve kategorisi doldurulan kayıtların gruplara dağılımı.
   final Map<String, int> kategoriler;
 
+  /// Sunucu kategori modelini açamadıysa nedeni ve ne yapılacağı.
+  final String kategoriUyari;
+
   factory ImportCounts.fromJson(Map<String, dynamic> j) => ImportCounts(
         eklendi: (j['eklendi'] ?? 0) as int,
         zatenVar: (j['zaten_var'] ?? 0) as int,
         hata: (j['hata'] ?? 0) as int,
         kategoriVerilen: (j['kategori_verilen'] ?? 0) as int,
         kategoriler: ((j['kategoriler'] ?? const {}) as Map).map((k, v) => MapEntry('$k', v as int)),
+        kategoriUyari: (j['kategori_uyari'] ?? '') as String,
       );
 }
 
