@@ -60,7 +60,10 @@ Ne olur:
   olmayan gönderi `@hesap · Instagram Reels` başlığıyla gelir, anlam aramasında zayıftır; Bugün Hatırla "Bu neydi?" diye sorar.
 - HTML biçiminden yalnızca link ve hesap okunur (uygulama uyarır).
 - 40'arlık partilerle gider. Koparsa **Devam et** kaldığı yerden sürer; aynı dosyayı yeniden seçmek kopya oluşturmaz.
-- Süre (CI, gerçek modelle 200 kısa kayıt): gönderme 1-2 saniye, galaksinin yerleşmesi 8 saniye, bellek 1,3 GB.
+- Süre (CI, gerçek modellerle 200 kısa kayıt): kategori hazırlığı bir kez 15 saniye, sonra 40 kayıt 1 saniyeden az,
+  galaksinin yerleşmesi 10 saniye, bellek 1,9 GB.
+- Kategori isabeti (CI, ilk kez görülen 136 uydurma açıklama): 110'una kategori verildi, 97'si doğru. Gerçek
+  gönderilerle ölçülmedi.
 - Kod: `lib/src/importing/`. Yeni kaynak eklemek için dosyadan `ImportPackage` üretmek yeterli.
 
 ## Bilgisayardaki API ile telefonda deneme
