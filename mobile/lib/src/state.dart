@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'api/api_client.dart';
 import 'api/models.dart';
 import 'config.dart';
 import 'offline/add_queue.dart';
@@ -50,6 +51,20 @@ class RevisionNotifier extends Notifier<int> {
 
 final revisionProvider = NotifierProvider<RevisionNotifier, int>(RevisionNotifier.new);
 
+/// Sunucu istek başına en çok 500 kayıt verir; toplu aktarmadan sonra hepsi listede ve çevrimdışı
+/// önbellekte olsun diye sayfalar sırayla alınır.
+Future<BookmarkPage> _loadAll(ApiClient api, SearchFilter f) async {
+  const size = 500;
+  final first = await api.list(tags: f.tags, and: f.and, limit: size);
+  final items = [...first.kayitlar];
+  while (items.length < first.toplam) {
+    final next = await api.list(tags: f.tags, and: f.and, limit: size, offset: items.length);
+    if (next.kayitlar.isEmpty) break;
+    items.addAll(next.kayitlar);
+  }
+  return BookmarkPage(first.toplam, items, first.etiketler);
+}
+
 /// Liste (etiketlerle birlikte). Arama kutusu boşken gösterilir.
 /// Filtresiz liste her başarılı yüklemede önbelleğe yazılır; bağlantı yoksa
 /// önbellekteki liste (etiket filtresi cihazda uygulanarak) gösterilir.
@@ -58,7 +73,7 @@ final bookmarkPageProvider = FutureProvider<BookmarkPage>((ref) async {
   final f = ref.watch(searchFilterProvider);
   final store = ref.watch(offlineStoreProvider);
   try {
-    final page = await ref.watch(apiClientProvider).list(tags: f.tags, and: f.and);
+    final page = await _loadAll(ref.watch(apiClientProvider), f);
     if (f.tags.isEmpty) await store.saveList(page);
     return page;
   } on ApiException catch (e) {
