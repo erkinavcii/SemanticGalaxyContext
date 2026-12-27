@@ -6,7 +6,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [minilm, e5small, mpnet, mpnet-q8, e5base]
+        model: [e5small-q, e5small, e5base-q, mpnet-xq]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

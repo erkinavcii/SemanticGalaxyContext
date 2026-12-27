@@ -41,11 +41,10 @@ def ozet(S, sec):
     return "  ".join(out)
 
 MODELLER = [
-    ("minilm", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "onnx/model.onnx", ""),
+    ("e5small-q", "Xenova/multilingual-e5-small", "onnx/model_quantized.onnx", "query: "),
     ("e5small", "intfloat/multilingual-e5-small", "onnx/model.onnx", "query: "),
-    ("mpnet", "sentence-transformers/paraphrase-multilingual-mpnet-base-v2", "onnx/model.onnx", ""),
-    ("mpnet-q8", "sentence-transformers/paraphrase-multilingual-mpnet-base-v2", "onnx/model_quint8_avx2.onnx", ""),
-    ("e5base", "intfloat/multilingual-e5-base", "onnx/model.onnx", "query: "),
+    ("e5base-q", "Xenova/multilingual-e5-base", "onnx/model_quantized.onnx", "query: "),
+    ("mpnet-xq", "Xenova/paraphrase-multilingual-mpnet-base-v2", "onnx/model_quantized.onnx", ""),
 ]
 for ad, repo, dosya, on in MODELLER:
     if ad != sys.argv[1]: continue
@@ -66,14 +65,14 @@ for ad, repo, dosya, on in MODELLER:
                 q = parca == p
                 S[q] = f(np.vstack([Xo, X[~q]]), np.concatenate([yo, y[~q]]), np.vstack([KSo, KS[~q]]), X[q], KS[q])
             return S
-        for k in (1, 3, 5, 10):
+        for k in (3, 5, 7, 10):
             S = cv(lambda A, yy, _k, Q, _q, k=k: yakin(A, yy, Q, k))
-            for b in (0, .08, .15): sonuc.append((f"yakın{k} b{b} {'+ayar' if ayarla else ''}", S + b * KS))
-        for C in (3, 10):
+            for b in (0, .02, .04, .06, .08): sonuc.append((f"yakın{k} b{b} {'+ayar' if ayarla else ''}", S + b * KS))
+        for C in (1, 3):
             sonuc.append((f"lr{C} {'+ayar' if ayarla else ''}", cv(lambda A, yy, _k, Q, _q, C=C: lr(A, yy, Q, C))))
-            for w in (.3, .6): sonuc.append((f"lr{C} kelime{w} {'+ayar' if ayarla else ''}", cv(lambda A, yy, k, Q, q, C=C, w=w: lr(np.hstack([A, w * k]), yy, np.hstack([Q, w * q]), C))))
+            for w in (.1, .2): sonuc.append((f"lr{C} kelime{w} {'+ayar' if ayarla else ''}", cv(lambda A, yy, k, Q, q, C=C, w=w: lr(np.hstack([A, w * k]), yy, np.hstack([Q, w * q]), C))))
     puan = []
     for n, S in sonuc:
         s = ozet(S, kume >= 1); puan.append((int(s.split("%90:")[1].split("(")[0]), n, s, ozet(S, kume == 2)))
     for _, n, s, s2 in sorted(puan, key=lambda x: -x[0])[:12]: print(f"{n:24} | {s} | son küme: {s2}")
-    sys.stdout.flush()
+    import os, resource; print("dosya MB", round(os.path.getsize(enc.session._model_path)/1e6), "bellek MB", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024); sys.stdout.flush()
