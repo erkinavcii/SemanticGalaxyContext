@@ -50,6 +50,12 @@ Ne olur:
   okunduktan sonra silinir.
 - Gönderinin **açıklaması** aranacak metin, ilk satırı başlık, **koleksiyon adı** etiket, kaydettiğin gün ekleme tarihi
   olur. Koleksiyonsuz gönderide, aktarımda en az 3 kez geçen hashtag'ler etiket olur.
+- **Kategori:** koleksiyondaki gönderinin kategorisi koleksiyonun adıdır. Koleksiyonsuz gönderiye sunucu
+  açıklamasından kategori verir (Yemek, Gezi, Spor, Yazılım ve teknoloji... 17 hazır kategori). Emin olamazsa
+  **Kategorisiz**, açıklama yoksa **Açıklamasız** grubunda kalır. Liste ekranında kategoriye dokununca süzülür, kayıt
+  ekranında değiştirilir; galaksideki renkler de kategoriye göredir.
+- Elle seçtiğin (ya da boşalttığın) kategori sonraki aktarımda değişmez. Kategoriden önce aktarılmış gönderilerde aynı
+  dosyayı yeniden seçmek yalnızca boş kategorileri doldurur.
 - Dosya biçimi iki türlü: yeni dışa aktarmalarda açıklama var, eskilerde yalnızca link + hesap + tarih. Açıklaması
   olmayan gönderi `@hesap · Instagram Reels` başlığıyla gelir, anlam aramasında zayıftır; Bugün Hatırla "Bu neydi?" diye sorar.
 - HTML biçiminden yalnızca link ve hesap okunur (uygulama uyarır).

@@ -288,7 +288,7 @@ Europe/Istanbul) "Bugün hatırlanacak 3 kayıt var" bildirimi; dokununca Bugün
 (açınca izin istenir). Bildirim önceden kurulduğu için kayıt sayısı metinde yok: "Eski kayıtlarından birkaçı
 seni bekliyor." Tam zamanlı alarm izni istenmez, Android birkaç dakika kaydırabilir. Saat dilimi telefondan.
 
-**M4.8 Instagram'dan toplu aktarma** ✅ (commit be79e87): veri dosyası telefonda okunur, `POST /bookmarks/bulk` ile
+**M4.8 Instagram'dan toplu aktarma ve otomatik kategori** ✅ (commit be79e87, kategori 27 Aralık): veri dosyası telefonda okunur, `POST /bookmarks/bulk` ile
 40'arlık partiler gider; ayrıntı `mobile/README.md`. Gerçek dışa aktarma dosyasıyla ve telefonda deneme bekliyor
 *(proje sahibi)*.
 

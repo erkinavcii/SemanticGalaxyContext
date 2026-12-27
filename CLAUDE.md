@@ -43,11 +43,14 @@ Kural ayarları `ruff.toml` içinde.
     %20'den fazla değişince yeniden fit)
   - `galaxy_3d.py`: Three.js r147 galaksi; 40 kayıttan sonra üst üste binen kümeler açılır, yıldızlar küçülür; script HTML'e gömülür, `st.iframe` ile çizilir
   - `enrich.py`: linkten başlık/açıklama/etiket doldurma (oEmbed → OpenGraph)
+  - `categories.py`: açıklamadan kategori (ayrı e5 modeli + `assets/kategoriler.json` örnekleri); emin değilse boş
+    bırakır. Örnek/eşik değişince `scripts/kategori_olc.py` CI'da ölçer; `scripts/veri/kategori_testi.txt`e bakarak ayar yapılmaz
   - `duplicates.py`: aynı link (normalize edilmiş URL; Instagram'da gönderi kodu) ve çok benzer içerik (kosinüs ≥ 0.90) kontrolü
   - `recall.py`: Bugün Hatırla seçimi (ağırlıklı, gün bazlı sabit tohum; arşivdekiler hariç)
 - Analiz sekmesindeki pasta/çubuk grafikler hâlâ Plotly; galaksi Plotly kullanmaz.
-- `data.csv` kolonları: `Baslik, Link, Aciklama, Tags, EklenmeTarihi, SonGosterim, HatirlamaSayisi, Durum`.
-  Eski dosyalarda son üç kolon yoksa `ensure_recall_columns` varsayılanla doldurur (`Durum`: `hazir`/`arsiv`).
+- `data.csv` kolonları: `Baslik, Link, Aciklama, Tags, Kaynak, Gorsel, EklenmeTarihi, SonGosterim, HatirlamaSayisi,
+  Durum, Kategori, KategoriKaynak` (`KategoriKaynak`: `koleksiyon`/`oto`/`elle`; `elle` olanı otomatik iş değiştirmez).
+  Eski dosyalarda `SonGosterim`, `HatirlamaSayisi`, `Durum` yoksa `ensure_recall_columns` varsayılanla doldurur (`Durum`: `hazir`/`arsiv`).
 - `data.csv` herkese açık demo verisidir; kişisel veri buraya commit'lenmez. Kişisel deneme verisi git dışındaki
   `kisisel/` klasöründe durur (`scripts/telefonla_dene.py`). Gerçek Instagram dosyası da repoya girmez.
 - Deploy: Streamlit Community Cloud, GitHub `master` dalına bağlı. **`master`'a her push canlı demoyu otomatik
