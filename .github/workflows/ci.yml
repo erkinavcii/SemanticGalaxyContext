@@ -149,7 +149,7 @@ jobs:
           path: ~/.cache/huggingface
           key: hf-onnx-${{ hashFiles('src/onnx_encoder.py') }}
       - run: pip install -r api/requirements.txt
-      - run: python scripts/kategori_ayar.py
+      - run: python scripts/kategori_olc.py
 
   mobile:
     name: Flutter (analyze + test + release APK)
