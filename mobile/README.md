@@ -10,6 +10,7 @@ uygulama yalnızca adres + token ile konuşur. Plan: `PLAN_MOBIL.md` Faz M4.
 - **Bugün Hatırla**: günün 3 kaydı; Hatırladım / Not ekle / Arşivle; açıklaması kısa kayıtlarda "Bu neydi?"
 - **Galaksi**: sunucunun Three.js sahnesi WebView'de; aramadaki sorgu Sorgu Yıldızı olur, yıldıza dokununca kayıt açılır
 - **Kayıt**: link, en yakın 5 kayıt, düzenle, arşivle
+- **Instagram'dan aktar** (Ayarlar'dan, Ekle ekranının üstünden ya da boş listeden): kaydedilenleri dosyadan topluca ekler
 - **Ayarlar**: API adresi ve token (token Android Keystore'da), günlük hatırlatma (aç/kapa, saat)
 
 ## Çevrimdışı
@@ -28,6 +29,43 @@ dokununca Bugün Hatırla açılır. Tam zamanlı alarm izni istenmediği için 
 
 Android'de YouTube, Instagram, X ya da Chrome'dan **Paylaş → Semantic Galaxy** seçilince Ekle ekranı linkle açılır
 ve önizleme kendiliğinden gelir. iOS için ayrı bir Share Extension hedefi gerekir (henüz yok).
+
+Instagram gönderilerinde önizleme çoğu zaman gelmez (giriş duvarı). O zaman kısa bir başlık yazmak yeter; linki
+olan kayıtta açıklama isteğe bağlıdır.
+
+## Instagram'dan toplu aktarma
+
+Instagram kaydedilenleri yalnızca kendi veri dosyasıyla veriyor; uygulama şifre istemez, siteye kullanıcı adına girmez.
+
+1. Instagram: profil > menü > **Hesaplar Merkezi** > **Bilgilerin ve izinlerin** > **Bilgilerini dışa aktar** >
+   **Dışa aktarma oluştur** > hesabı seç > **Cihaza aktar**.
+2. Yalnızca **Kaydedilenler**; tarih **Tüm zamanlar**; biçim **JSON**.
+3. Hazır olunca bildirim gelir (Instagram üst sınır olarak 30 gün diyor; yalnızca kaydedilenler genelde saatler sürer).
+   **Mevcut indirmeler**'den zip'i telefona indir; indirme birkaç gün açık kalır.
+4. Uygulamada **Instagram'dan aktar > Dosya seç** ya da Dosyalar uygulamasında zip'i **Paylaş > Semantic Galaxy**.
+
+Ne olur:
+
+- Zip telefonda açılır, içinden yalnızca `saved_posts` ve `saved_collections` okunur. Uygulamanın önbelleğindeki kopya
+  okunduktan sonra silinir.
+- Gönderinin **açıklaması** aranacak metin, ilk satırı başlık, **koleksiyon adı** etiket, kaydettiğin gün ekleme tarihi
+  olur. Koleksiyonsuz gönderide, aktarımda en az 3 kez geçen hashtag'ler etiket olur.
+- Dosya biçimi iki türlü: yeni dışa aktarmalarda açıklama var, eskilerde yalnızca link + hesap + tarih. Açıklaması
+  olmayan gönderi `@hesap · Instagram Reels` başlığıyla gelir, anlam aramasında zayıftır; Bugün Hatırla "Bu neydi?" diye sorar.
+- HTML biçiminden yalnızca link ve hesap okunur (uygulama uyarır).
+- 40'arlık partilerle gider. Koparsa **Devam et** kaldığı yerden sürer; aynı dosyayı yeniden seçmek kopya oluşturmaz.
+- Süre (CI, gerçek modelle 200 kısa kayıt): gönderme 1-2 saniye, galaksinin yerleşmesi 8 saniye, bellek 1,3 GB.
+- Kod: `lib/src/importing/`. Yeni kaynak eklemek için dosyadan `ImportPackage` üretmek yeterli.
+
+## Bilgisayardaki API ile telefonda deneme
+
+```bash
+python -m pip install -r api/requirements.txt   # repo kökünde, bir kez
+python scripts/telefonla_dene.py                # adresi ve token'ı yazar, API'yi başlatır
+cd mobile && flutter run --release              # telefon USB ile bağlıyken
+```
+
+Telefon ve bilgisayar aynı Wi-Fi'da olmalı. Kayıtlar `kisisel/` klasöründe durur (git dışı).
 
 ## Geliştirme
 

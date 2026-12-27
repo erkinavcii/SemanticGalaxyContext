@@ -60,7 +60,7 @@
 - [ ] **Paylaşılan kalıcı veritabanı (`PLAN_ETKILESIM.md` Faz 2, `P2.1`–`P2.3`, K4–K5)**: Supabase / Postgres katmanı (`src/store.py`, `src/inbox.py`); `DATA_BACKEND` anahtarı ile herkese açık demoda `data.csv` korunurken kişisel verinin ayrılması *(Faz 2 yapılacaksa `fable.md` Görev 4 yerel SQLite adımı atlanır)*.
 - [ ] **Telegram Botu (`PLAN_ETKILESIM.md` Faz 2, `P2.4`–`P2.5`)**: Telefondan saniyeler içinde paylaş → kaydet + anında hafif link zenginleştirme (`bot/main.py`).
 - [ ] **Günlük/akşam hatırlatma döngüsü (`PLAN_ETKILESIM.md` Faz 3, `P3.1`–`P3.3`)** — web tarafı ✅ (commit 99ace1f), bot tarafı (`bot/recall_jobs.py`) bekliyor: Eksik notlar için `"Bu neydi?"` tamamlama akışı ve günlük hatırlatma (`src/recall.py`, `bot/recall_jobs.py`, `"🧠 Bugün Hatırla"`).
-- [ ] **Toplu içe aktarma (`PLAN_ETKILESIM.md` Faz 4, `P4.1`–`P4.2`)**: Instagram kaydedilenler JSON ve tarayıcı yer imleri HTML/JSON içe aktarma (`src/bookmarks_html.py`).
+- [ ] **Toplu içe aktarma (`PLAN_ETKILESIM.md` Faz 4, `P4.1`–`P4.2`)**: Instagram kaydedilenler ✅ mobil uygulamada (commit be79e87), gerçek dosyayla deneme bekliyor *(proje sahibi)*. Tarayıcı yer imleri (HTML/JSON) yapılmadı.
 
 ### Mobil Sürüm (`PLAN_MOBIL.md`, Faz M)
 - [ ] **M0 Kararlar**: VPS, alan adı ve Supabase ücretsiz katman koşulları *(proje sahibi)*.

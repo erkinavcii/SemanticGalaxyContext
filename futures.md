@@ -29,7 +29,12 @@ https://discuss.huggingface.co/t/official-community-complaint-revert-free-cpu-ba
 - Streamlit demosu şu an `data.csv`'ye yazıyor; Streamlit Cloud konteyneri yeniden başlayınca bu dosya sıfırlanabilir.
   Streamlit de `src/store.py`'deki `SupabaseStore`'u kullanırsa web ve mobil aynı veriyi görür. (Henüz yapılmadı.)
 
-## Telefonda deneme: PC + Tailscale (şimdilik plan bu)
+## Telefonda deneme: PC + ev Wi-Fi'ı
+
+En kısa yol (27 Ara 2026): `python scripts/telefonla_dene.py` adresi ve token'ı yazar, API'yi başlatır; telefon aynı
+Wi-Fi'dayken uygulamaya bu ikisi girilir. Kayıtlar git dışındaki `kisisel/` klasöründe durur.
+
+## Evin dışından: PC + Tailscale
 
 Sunucu kiralamadan önce API bilgisayarda çalışır, telefon Tailscale ile bağlanır:
 
@@ -41,6 +46,6 @@ tailscale serve --bg 8000      # https://<makine>.<tailnet>.ts.net adresi verir
 
 Uygulamada Ayarlar → API adresi olarak `https://<makine>.<tailnet>.ts.net` ve token girilir.
 
-Dikkat: uygulama düz `http://` adresini yalnızca yerel ağ adreslerinde kabul ediyor ve Android manifestinde
-`usesCleartextTraffic=false` var. Tailscale'in `100.x.x.x` adresine `http://` ile bağlanmak bu yüzden çalışmaz;
-`tailscale serve` ile gelen **https** adresi kullanılmalı.
+Not (27 Ara 2026): `scripts/telefonla_dene.py` çalışırken Tailscale'in `http://100.x.x.x:8000` adresi de girilebilir;
+uygulama artık bu aralığı kabul ediyor (trafiği Tailscale şifreler). Manifestteki `usesCleartextTraffic=false` Dart'ın
+kendi isteklerini etkilemiyor, yalnızca WebView gibi Android bileşenlerini kısıtlıyor.

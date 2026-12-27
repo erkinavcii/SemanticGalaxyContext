@@ -41,14 +41,15 @@ Kural ayarları `ruff.toml` içinde.
   - `search_core.py`: hibrit arama (semantik + 0.25 × kelime sınırlı leksikal skor), etiket temizleme
   - `vector_store.py`: embedding önbelleği (`.npz`, silinen kayıtları budar), artımlı UMAP (kayıt sayısı
     %20'den fazla değişince yeniden fit)
-  - `galaxy_3d.py`: Three.js r147 galaksi; script HTML'e gömülür, `st.iframe` ile çizilir
+  - `galaxy_3d.py`: Three.js r147 galaksi; 40 kayıttan sonra üst üste binen kümeler açılır, yıldızlar küçülür; script HTML'e gömülür, `st.iframe` ile çizilir
   - `enrich.py`: linkten başlık/açıklama/etiket doldurma (oEmbed → OpenGraph)
-  - `duplicates.py`: aynı link (normalize edilmiş URL) ve çok benzer içerik (kosinüs ≥ 0.90) kontrolü
+  - `duplicates.py`: aynı link (normalize edilmiş URL; Instagram'da gönderi kodu) ve çok benzer içerik (kosinüs ≥ 0.90) kontrolü
   - `recall.py`: Bugün Hatırla seçimi (ağırlıklı, gün bazlı sabit tohum; arşivdekiler hariç)
 - Analiz sekmesindeki pasta/çubuk grafikler hâlâ Plotly; galaksi Plotly kullanmaz.
 - `data.csv` kolonları: `Baslik, Link, Aciklama, Tags, EklenmeTarihi, SonGosterim, HatirlamaSayisi, Durum`.
   Eski dosyalarda son üç kolon yoksa `ensure_recall_columns` varsayılanla doldurur (`Durum`: `hazir`/`arsiv`).
-- `data.csv` herkese açık demo verisidir; kişisel veri buraya commit'lenmez.
+- `data.csv` herkese açık demo verisidir; kişisel veri buraya commit'lenmez. Kişisel deneme verisi git dışındaki
+  `kisisel/` klasöründe durur (`scripts/telefonla_dene.py`). Gerçek Instagram dosyası da repoya girmez.
 - Deploy: Streamlit Community Cloud, GitHub `master` dalına bağlı. **`master`'a her push canlı demoyu otomatik
   yeniden yayınlar** (README rozetindeki link, CV'de paylaşılan adres). `requirements.txt` Python 3.10–3.13
   ile uyumlu; Cloud'daki Python sürümü uygulama ayarlarından seçilir (hedef 3.12, `.python-version`).

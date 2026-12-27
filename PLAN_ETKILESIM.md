@@ -757,7 +757,11 @@ anında olamaz; Streamlit yeni kaydı işledikten sonra günlük mesajda göster
 
 ## 6. Faz 4 — Toplu İçe Aktarma
 
-### P4.1 Instagram "Kaydedilenler"
+### P4.1 Instagram "Kaydedilenler" ✅ (mobil uygulamada, commit be79e87)
+> **27 Ara 2026**: Telegram botu ve gelen kutusu yapılmadığı için aktarma telefondaki uygulamaya yazıldı
+> (`mobile/lib/src/importing/`, `POST /bookmarks/bulk`; kullanım: `mobile/README.md`). Aşağıdaki beklenti de değişti:
+> yeni dışa aktarmalarda gönderi açıklaması ve hesap adı da var. Aşağıdaki script yazılmayacak.
+
 - **Neden**: FUTURISTIC_UPDATES_2025.md 7.3'te onaylanan hibrit modelin geçmiş veri ayağı. Gelecek kayıtlar
   zaten Telegram ile geliyor (P2.4).
 - **Bağımlılık**: P2.4 (botun `drain_inbox` işi bekleyenleri 10 dakikada bir 30'ar işler). P3.2 önerilir.
