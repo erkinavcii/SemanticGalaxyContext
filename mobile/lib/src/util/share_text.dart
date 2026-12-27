@@ -27,16 +27,20 @@ List<String> parseTags(String text) => text
     .toSet()
     .toList();
 
+/// Ev ağı (10.x, 172.16-31.x, 192.168.x), bu cihaz ve Tailscale (100.64-127.x, trafiği kendisi şifreler).
+final _privateIp = RegExp(r'^(?:127\.0\.0\.1'
+    r'|10(?:\.\d{1,3}){3}'
+    r'|192\.168(?:\.\d{1,3}){2}'
+    r'|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}'
+    r'|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])(?:\.\d{1,3}){2})$');
+
 /// API adresi için temel kontrol: https zorunlu; yalnızca emülatör/yerel ağ için http'ye izin var.
 String? validateBaseUrl(String value) {
   final uri = Uri.tryParse(value.trim());
   if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
     return 'Geçerli bir adres gir (ör. https://galaxy.ornek.com)';
   }
-  final local = uri.host == 'localhost' ||
-      uri.host == '10.0.2.2' ||
-      uri.host.startsWith('192.168.') ||
-      uri.host == '127.0.0.1';
+  final local = uri.host == 'localhost' || _privateIp.hasMatch(uri.host);
   if (uri.scheme != 'https' && !(uri.scheme == 'http' && local)) {
     return 'Adres https ile başlamalı (http yalnızca yerel ağda)';
   }
