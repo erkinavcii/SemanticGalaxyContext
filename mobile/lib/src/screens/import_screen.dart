@@ -41,11 +41,12 @@ class ImportScreen extends ConsumerWidget {
         ],
         const Text('Instagram kaydettiklerini bir dosya olarak veriyor. Dosyayı indirip burada seçmen yeterli.'),
         const SizedBox(height: 16),
-        const _Step(1, 'Instagram\'da profilin > menü > Hesap Merkezi > Bilgilerin ve izinlerin > '
+        const _Step(1, 'Instagram\'da profilin > menü > Hesaplar Merkezi > Bilgilerin ve izinlerin > '
             'Bilgilerini dışa aktar.'),
         const _Step(2, 'Dışa aktarma oluştur, hesabını seç, "Cihaza aktar"ı seç.'),
         const _Step(3, 'Yalnızca "Kaydedilenler"i işaretle. Tarih: Tüm zamanlar. Biçim: JSON.'),
-        const _Step(4, 'Hazır olunca Instagram haber verir. Aynı ekrandan zip\'i indir ve aşağıdan seç.'),
+        const _Step(4, 'Hazır olunca Instagram haber verir. Aynı ekrandaki Mevcut indirmeler\'den zip\'i '
+            'birkaç gün içinde indir ve aşağıdan seç.'),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: () => ref.read(bulkImportProvider.notifier).pick(),

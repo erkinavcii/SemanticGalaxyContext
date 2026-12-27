@@ -1,6 +1,6 @@
 import pytest
 
-from src.store import CsvStore, MemoryStore, RecordNotFound
+from src.store import CsvStore, MemoryStore, RecordNotFound, SupabaseStore
 
 REC = {"Baslik": "A", "Link": "https://a.com", "Aciklama": "aciklama", "Tags": "x"}
 
@@ -40,3 +40,30 @@ def test_csv_store_insert_many_keeps_newlines_and_empty_description(tmp_path):
     assert n == 2 and store.insert_many([]) == 0
     df = CsvStore(str(path)).list()
     assert df["Aciklama"].tolist() == ['iki satır\n"tırnak", virgül 🌙', ""]
+
+
+def test_supabase_insert_many_sends_one_request_with_channel_and_date():
+    sent = []
+
+    class FakeClient:
+        def table(self, name):
+            assert name == "bookmarks"
+            return self
+
+        def insert(self, rows):
+            sent.append(rows)
+            return self
+
+        def execute(self):
+            return type("Yanit", (), {"data": sent[-1]})()
+
+    store = object.__new__(SupabaseStore)  # gerçek istemci kurulmasın
+    store.client, store.table, store.kanal = FakeClient(), "bookmarks", "mobil"
+    rows = [
+        {**REC, "EklenmeTarihi": "2024-03-05", "_kanal": "import_instagram"},
+        {**REC, "Link": "https://a.com/2", "EklenmeTarihi": ""},
+    ]
+    assert store.insert_many(rows) == 2 and store.insert_many([]) == 0
+    assert len(sent) == 1
+    assert sent[0][0]["kanal"] == "import_instagram" and sent[0][0]["created_at"] == "2024-03-05"
+    assert sent[0][1]["kanal"] == "mobil" and "created_at" not in sent[0][1]
