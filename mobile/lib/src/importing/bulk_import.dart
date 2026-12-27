@@ -20,6 +20,8 @@ class ImportState {
     this.eklenen = 0,
     this.zatenVar = 0,
     this.hatali = 0,
+    this.kategoriVerilen = 0,
+    this.kategoriler = const {},
     this.mesaj = '',
   });
 
@@ -32,6 +34,12 @@ class ImportState {
   final int zatenVar;
   final int hatali;
 
+  /// Daha önce aktarılmış olup kategorisi şimdi doldurulanlar.
+  final int kategoriVerilen;
+
+  /// Bu aktarımda işlenen gönderilerin kategorilere dağılımı.
+  final Map<String, int> kategoriler;
+
   /// Okuma hatası ya da durma nedeni.
   final String mesaj;
 
@@ -39,7 +47,28 @@ class ImportState {
   bool get calisiyor =>
       asama == ImportStage.okunuyor || asama == ImportStage.gonderiliyor || asama == ImportStage.yerlesiyor;
 
-  ImportState copyWith({ImportStage? asama, int? sira, int? eklenen, int? zatenVar, int? hatali, String? mesaj}) =>
+  /// En kalabalık önce, boş kategori grupları en sonda (sunucudaki sıralamayla aynı).
+  List<CategoryCount> get siraliKategoriler {
+    int bos(CategoryCount k) => k.ad == kKategorisiz || k.ad == kAciklamasiz ? 1 : 0;
+    return [for (final e in kategoriler.entries) CategoryCount(e.key, e.value)]..sort((a, b) {
+        final byGroup = bos(a).compareTo(bos(b));
+        return byGroup != 0 ? byGroup : b.adet.compareTo(a.adet);
+      });
+  }
+
+  /// Listede değişiklik oldu mu (yeni kayıt ya da yeni kategori).
+  bool get degisti => eklenen > 0 || kategoriVerilen > 0;
+
+  ImportState copyWith({
+    ImportStage? asama,
+    int? sira,
+    int? eklenen,
+    int? zatenVar,
+    int? hatali,
+    int? kategoriVerilen,
+    Map<String, int>? kategoriler,
+    String? mesaj,
+  }) =>
       ImportState(
         asama: asama ?? this.asama,
         paket: paket,
@@ -47,6 +76,8 @@ class ImportState {
         eklenen: eklenen ?? this.eklenen,
         zatenVar: zatenVar ?? this.zatenVar,
         hatali: hatali ?? this.hatali,
+        kategoriVerilen: kategoriVerilen ?? this.kategoriVerilen,
+        kategoriler: kategoriler ?? this.kategoriler,
         mesaj: mesaj ?? this.mesaj,
       );
 }
@@ -131,6 +162,11 @@ class BulkImportNotifier extends Notifier<ImportState> {
           eklenen: state.eklenen + r.eklendi,
           zatenVar: state.zatenVar + r.zatenVar,
           hatali: state.hatali + r.hata,
+          kategoriVerilen: state.kategoriVerilen + r.kategoriVerilen,
+          kategoriler: {
+            ...state.kategoriler,
+            for (final MapEntry(:key, :value) in r.kategoriler.entries) key: (state.kategoriler[key] ?? 0) + value,
+          },
         );
       }
     } on ApiException catch (e) {
@@ -146,13 +182,13 @@ class BulkImportNotifier extends Notifier<ImportState> {
       } on ApiException {
         // Kayıtlar kaydedildi; konumlar galaksi ilk açıldığında hesaplanır.
       }
-      ref.read(revisionProvider.notifier).bump();
     }
+    if (state.degisti) ref.read(revisionProvider.notifier).bump();
     state = state.copyWith(asama: ImportStage.bitti);
   }
 
   void _pause(String reason) {
-    if (state.eklenen > 0) ref.read(revisionProvider.notifier).bump();
+    if (state.degisti) ref.read(revisionProvider.notifier).bump();
     state = state.copyWith(asama: ImportStage.durdu, mesaj: reason);
   }
 }

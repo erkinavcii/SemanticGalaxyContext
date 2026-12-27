@@ -45,6 +45,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final searching = filter.query.isNotEmpty;
     final results = ref.watch(searchResultsProvider);
     final tags = page.value?.etiketler ?? const <String>[];
+    final categories = [
+      // Seçili kategorinin son kaydı taşındıysa süzgeç kaldırılabilsin diye çip kalır.
+      if (filter.kategori.isNotEmpty && !(page.value?.kategoriler.any((k) => k.ad == filter.kategori) ?? false))
+        CategoryCount(filter.kategori, 0),
+      ...?page.value?.kategoriler,
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -83,6 +89,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
         ),
+        if (categories.isNotEmpty)
+          SizedBox(
+            height: 48,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              itemCount: categories.length,
+              itemBuilder: (context, i) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ChoiceChip(
+                  label: Text('${categories[i].ad} ${categories[i].adet}'),
+                  selected: filter.kategori == categories[i].ad,
+                  onSelected: (_) => ref.read(searchFilterProvider.notifier).toggleKategori(categories[i].ad),
+                ),
+              ),
+            ),
+          ),
         if (tags.isNotEmpty)
           SizedBox(
             height: 48,
@@ -129,9 +152,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(searchResultsProvider)),
                 )
               : page.when(
-                  data: (p) => p.kayitlar.isEmpty && filter.tags.isEmpty
+                  data: (p) => p.kayitlar.isEmpty && !filter.suzuluyor
                       ? const _EmptyGalaxy()
-                      : _list(p.kayitlar, empty: 'Bu etiketle kayıt yok.'),
+                      : _list(p.kayitlar, empty: 'Bu seçimle kayıt yok.'),
                   loading: () => const Center(child: CircularProgressIndicator()),
                   error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(bookmarkPageProvider)),
                 ),

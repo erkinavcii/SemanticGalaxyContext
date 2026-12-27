@@ -27,13 +27,13 @@ class ScriptedApi extends ApiClient {
   ], ['evcil', 'kod']);
 
   @override
-  Future<BookmarkPage> list({List<String> tags = const [], bool and = false, bool arsiv = false, int limit = 100, int offset = 0}) async {
+  Future<BookmarkPage> list({List<String> tags = const [], bool and = false, bool arsiv = false, String kategori = '', int limit = 100, int offset = 0}) async {
     if (down) throw offline;
     return page;
   }
 
   @override
-  Future<List<Bookmark>> search(String q, {List<String> tags = const [], bool and = false, double minSkor = 0, int k = 30}) async {
+  Future<List<Bookmark>> search(String q, {List<String> tags = const [], bool and = false, double minSkor = 0, String kategori = '', int k = 30}) async {
     if (down) throw offline;
     return [page.kayitlar.last];
   }
@@ -99,6 +99,20 @@ void main() {
     final items = [bm('1', 'a', tags: ['x', 'y']), bm('2', 'b', tags: ['x'])];
     expect(filterByTags(items, ['x', 'y']).length, 2);
     expect(filterByTags(items, ['x', 'y'], and: true).map((b) => b.id), ['1']);
+  });
+
+  test('kategori süzgeci boş grupları da ayırır', () {
+    Bookmark k(String id, String kategori, {String aciklama = 'metin'}) => Bookmark(
+        id: id, baslik: id, link: '', aciklama: aciklama, tags: const ['x'], kategori: kategori, kategoriKaynak: 'oto');
+    final items = [k('1', 'Yemek'), k('2', ''), k('3', '', aciklama: ' '), k('4', 'Gezi')];
+    List<String> ids(String kategori) => [for (final b in filterByTags(items, const [], kategori: kategori)) b.id];
+    expect(ids('Yemek'), ['1']);
+    expect(ids(kKategorisiz), ['2']);
+    expect(ids(kAciklamasiz), ['3']);
+    expect(localSearch(items, 'metin', kategori: 'Gezi').single.id, '4');
+    // Önbelleğe yazılıp okununca kategori kaybolmaz
+    final b = Bookmark.fromJson(items.first.toJson());
+    expect((b.kategori, b.kategoriOtomatik), ('Yemek', true));
   });
 
   test('cacheAge metni', () {

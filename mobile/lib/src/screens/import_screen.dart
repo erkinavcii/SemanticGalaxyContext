@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/models.dart';
 import '../importing/bulk_import.dart';
 import '../importing/import_models.dart';
+import '../state.dart';
 
 /// Instagram'da kaydedilenleri dosyadan topluca aktarma.
 class ImportScreen extends ConsumerWidget {
@@ -70,11 +72,19 @@ class ImportScreen extends ConsumerWidget {
               'aranır; ne olduklarını Bugün Hatırla zamanla sorar.'),
       if (p.koleksiyonlar.isNotEmpty) ...[
         const SizedBox(height: 12),
-        const Text('Koleksiyonların etiket olacak:'),
+        const Text('Koleksiyonların kendi adlarıyla kategori olacak:'),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final k in p.koleksiyonlar) Chip(label: Text(k), visualDensity: VisualDensity.compact),
         ]),
+      ],
+      if (p.kategorisiz > 0) ...[
+        const SizedBox(height: 12),
+        Text(
+          '${p.koleksiyonlar.isEmpty ? 'Gönderilerin' : 'Koleksiyonu olmayanların'} kategorisi açıklamasından '
+          'bulunur (Yemek, Gezi, Yazılım gibi). Emin olunamayanlar $kKategorisiz\'de, açıklaması olmayanlar '
+          '$kAciklamasiz\'da toplanır. Hepsini sonradan değiştirebilirsin.',
+        ),
       ],
       if (p.yalnizLink) ...[
         const SizedBox(height: 12),
@@ -135,10 +145,30 @@ class ImportScreen extends ConsumerWidget {
     return [
       const Icon(Icons.check_circle_outline, size: 48),
       const SizedBox(height: 12),
-      Text(s.eklenen > 0 ? '${s.eklenen} gönderi galaksine eklendi' : 'Yeni gönderi yok',
+      Text(
+          s.eklenen > 0
+              ? '${s.eklenen} gönderi galaksine eklendi'
+              : s.kategoriVerilen > 0
+                  ? '${s.kategoriVerilen} gönderiye kategori verildi'
+                  : 'Yeni gönderi yok',
           textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 8),
       Text(_counts(s), textAlign: TextAlign.center),
+      if (s.kategoriler.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+          for (final k in s.siraliKategoriler)
+            ActionChip(
+              label: Text('${k.ad} ${k.adet}'),
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                ref.read(searchFilterProvider.notifier).setKategori(k.ad);
+                notifier.reset();
+                context.go('/');
+              },
+            ),
+        ]),
+      ],
       const SizedBox(height: 24),
       FilledButton.icon(
         onPressed: () {
@@ -162,6 +192,7 @@ class ImportScreen extends ConsumerWidget {
         '${s.eklenen} eklendi',
         '${s.zatenVar} zaten kayıtlıydı',
         if (s.hatali > 0) '${s.hatali} eklenemedi',
+        if (s.eklenen > 0 && s.kategoriVerilen > 0) 'öncekilerden ${s.kategoriVerilen} tanesine kategori verildi',
       ].join(', ');
 }
 

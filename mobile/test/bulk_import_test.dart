@@ -47,7 +47,7 @@ class ImportApi extends ApiClient {
   Future<void> refitGalaxy() async => refits++;
 
   @override
-  Future<BookmarkPage> list({List<String> tags = const [], bool and = false, bool arsiv = false, int limit = 100, int offset = 0}) async {
+  Future<BookmarkPage> list({List<String> tags = const [], bool and = false, bool arsiv = false, String kategori = '', int limit = 100, int offset = 0}) async {
     final rows = links.reversed.skip(offset).take(limit);
     return BookmarkPage(links.length, [
       for (final l in rows) Bookmark(id: l, baslik: 'Kayıt $l', link: l, aciklama: '', tags: const ['yemek']),

@@ -92,6 +92,8 @@ class OfflineStore {
     try {
       final page = BookmarkPage.fromJson(jsonDecode(raw) as Map<String, dynamic>);
       return BookmarkPage(page.toplam, page.kayitlar, page.etiketler,
+          kategoriler: page.kategoriler,
+          hazirKategoriler: page.hazirKategoriler,
           cevrimdisi: true, kaydedilme: DateTime.tryParse(p.getString(_listTimeKey) ?? ''));
     } on Object {
       return null; // bozuk önbellek: yok say
@@ -142,11 +144,11 @@ String trLower(String s) => s.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowe
 /// Çevrimdışı arama: başlık, etiket ve açıklamada kelime eşleşmesi.
 /// Anlamsal arama sunucu gerektirir; burada yalnızca kelimeler sayılır.
 List<Bookmark> localSearch(List<Bookmark> items, String query,
-    {List<String> tags = const [], bool and = false}) {
+    {List<String> tags = const [], bool and = false, String kategori = ''}) {
   final words = trLower(query).split(RegExp(r'\s+')).where((w) => w.length > 1).toList();
   if (words.isEmpty) return const [];
   final scored = <(Bookmark, int)>[];
-  for (final b in filterByTags(items, tags, and: and)) {
+  for (final b in filterByTags(items, tags, and: and, kategori: kategori)) {
     final title = trLower(b.baslik);
     final tagText = trLower(b.tags.join(' '));
     final desc = trLower(b.aciklama);
@@ -162,10 +164,12 @@ List<Bookmark> localSearch(List<Bookmark> items, String query,
   return [for (final s in scored) s.$1];
 }
 
-/// API'deki etiket filtresinin aynısı: VE ise hepsi, VEYA ise en az biri.
-List<Bookmark> filterByTags(List<Bookmark> items, List<String> tags, {bool and = false}) {
-  if (tags.isEmpty) return items;
+/// API'deki süzgecin aynısı: etiketlerde VE ise hepsi, VEYA ise en az biri; kategori seçiliyse o grup.
+List<Bookmark> filterByTags(List<Bookmark> items, List<String> tags, {bool and = false, String kategori = ''}) {
+  if (tags.isEmpty && kategori.isEmpty) return items;
   return items.where((b) {
+    if (kategori.isNotEmpty && b.grup != kategori) return false;
+    if (tags.isEmpty) return true;
     final has = b.tags.toSet();
     return and ? tags.every(has.contains) : tags.any(has.contains);
   }).toList();

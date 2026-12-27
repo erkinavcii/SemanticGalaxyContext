@@ -52,6 +52,7 @@ class ApiClient {
     List<String> tags = const [],
     bool and = false,
     bool arsiv = false,
+    String kategori = '',
     int limit = 100,
     int offset = 0,
   }) =>
@@ -59,6 +60,7 @@ class ApiClient {
         () => _dio.get('/bookmarks', queryParameters: {
           if (tags.isNotEmpty) 'tags': tags,
           'mod': and ? 'and' : 'or',
+          if (kategori.isNotEmpty) 'kategori': kategori,
           'arsiv': arsiv,
           'limit': limit,
           'offset': offset,
@@ -71,6 +73,7 @@ class ApiClient {
     List<String> tags = const [],
     bool and = false,
     double minSkor = 0,
+    String kategori = '',
     int k = 30,
   }) =>
       _call(
@@ -78,6 +81,7 @@ class ApiClient {
           'q': q,
           if (tags.isNotEmpty) 'tags': tags,
           'mod': and ? 'and' : 'or',
+          if (kategori.isNotEmpty) 'kategori': kategori,
           'min_skor': minSkor,
           'k': k,
         }),

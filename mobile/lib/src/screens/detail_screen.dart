@@ -9,6 +9,7 @@ import '../state.dart';
 import '../util/share_text.dart';
 import '../offline/offline_widgets.dart';
 import '../widgets.dart';
+import '../widgets/category_picker.dart';
 
 class DetailScreen extends ConsumerWidget {
   const DetailScreen({super.key, required this.id});
@@ -71,6 +72,24 @@ class DetailScreen extends ConsumerWidget {
     title.dispose();
     desc.dispose();
     tags.dispose();
+  }
+
+  Future<void> _pickCategory(BuildContext context, WidgetRef ref, Bookmark b) async {
+    BookmarkPage? page;
+    try {
+      page = await ref.read(bookmarkPageProvider.future);
+    } on ApiException {
+      // Liste alınamadıysa yalnızca yeni ad yazılabilir.
+    }
+    if (!context.mounted) return;
+    final name = await pickCategory(context, bookmark: b, page: page);
+    if (name == null || (name == b.kategori && !b.kategoriOtomatik)) return;
+    try {
+      await ref.read(apiClientProvider).update(b.id, {'kategori': name});
+      ref.read(revisionProvider.notifier).bump();
+    } on ApiException catch (e) {
+      if (context.mounted) showMessage(context, e.mesaj);
+    }
   }
 
   Future<void> _archive(BuildContext context, WidgetRef ref, Bookmark b) async {
@@ -137,6 +156,19 @@ class DetailScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           SelectableText(d.kayit.aciklama),
           const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ActionChip(
+              avatar: const Icon(Icons.folder_outlined, size: 18),
+              label: Text(d.kayit.grup),
+              tooltip: 'Kategoriyi değiştir',
+              onPressed: () => _pickCategory(context, ref, d.kayit),
+            ),
+          ),
+          if (d.kayit.kategoriOtomatik)
+            Text('Kategori açıklamasından tahmin edildi. Yanlışsa dokunup değiştir.',
+                style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final t in d.kayit.tags) Chip(label: Text(t)),
           ]),

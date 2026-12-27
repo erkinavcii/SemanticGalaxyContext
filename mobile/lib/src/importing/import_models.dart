@@ -6,6 +6,7 @@ class ImportItem {
     required this.baslik,
     this.aciklama = '',
     this.tags = const [],
+    this.kategori = '',
     this.tarih,
   });
 
@@ -16,6 +17,9 @@ class ImportItem {
   final String aciklama;
   final List<String> tags;
 
+  /// Kullanıcının kendi grubu (Instagram koleksiyonu). Boşsa sunucu açıklamadan tahmin eder.
+  final String kategori;
+
   /// Kaynakta kaydedildiği an (yerel saat); bilinmiyorsa null.
   final DateTime? tarih;
 
@@ -24,6 +28,7 @@ class ImportItem {
         'link': link,
         'aciklama': aciklama,
         'tags': tags,
+        if (kategori.isNotEmpty) 'kategori': kategori,
         'tarih': ?_day(tarih),
       };
 
@@ -55,6 +60,9 @@ class ImportPackage {
   final bool yalnizLink;
 
   int get aciklamasiz => kayitlar.where((k) => k.aciklama.isEmpty).length;
+
+  /// Koleksiyonu olmayanlar; kategorilerini sunucu açıklamadan bulur.
+  int get kategorisiz => kayitlar.where((k) => k.kategori.isEmpty).length;
 }
 
 /// Kullanıcıya olduğu gibi gösterilecek okuma hatası.

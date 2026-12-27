@@ -122,6 +122,10 @@ void main() {
         'İki': isEmpty,
         'Üç': ['Yemek tatlı'], // yalnızca koleksiyon dosyasında olan gönderi de gelir
       });
+      // Koleksiyon adı kategori olarak sunucuya gider; koleksiyonsuz gönderinin kategorisini sunucu bulur
+      final kategoriler = {for (final k in p.kayitlar) k.baslik: k.toApiJson()['kategori']};
+      expect(kategoriler, {'Bir': 'Yemek tatlı', 'İki': null, 'Üç': 'Yemek tatlı'});
+      expect(p.kategorisiz, 1);
     });
 
     test('koleksiyonsuz gönderide yalnızca sık geçen hashtag etiket olur', () {

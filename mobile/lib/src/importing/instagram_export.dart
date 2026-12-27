@@ -26,7 +26,7 @@ class InstagramExportReader {
     }
   }
 
-  /// `saved_collections*.json` içeriği. Koleksiyon adı etiket olur.
+  /// `saved_collections*.json` içeriği. Koleksiyon adı hem etiket hem kategori olur.
   void addCollectionsJson(String source) {
     _sawJson = true;
     String? current;
@@ -344,6 +344,8 @@ class _Post {
       // Hesap adı metnin sonunda durur ki "@hesap" araması gönderiyi bulsun; metin yoksa zaten başlıkta.
       aciklama: text.isEmpty ? '' : (account.isEmpty ? text : '$text\n\n$account'),
       tags: collections.isNotEmpty ? collections.toList() : allHashtags.where(commonTags.contains).take(5).toList(),
+      // Birden çok koleksiyondaysa kategori ilk koleksiyondur, hepsi etiket olarak durur.
+      kategori: collections.firstOrNull ?? '',
       tarih: savedAt == null ? null : DateTime.fromMillisecondsSinceEpoch(savedAt! * 1000),
     );
   }

@@ -8,19 +8,25 @@ import 'offline/offline_store.dart';
 
 /// Arama ekranındaki seçimler. Galaksi aynı sorguyu "Sorgu Yıldızı" olarak gösterir.
 class SearchFilter {
-  const SearchFilter({this.query = '', this.tags = const [], this.and = false, this.minSkor = 0});
+  const SearchFilter({this.query = '', this.tags = const [], this.and = false, this.minSkor = 0, this.kategori = ''});
 
   final String query;
   final List<String> tags;
   final bool and;
   final double minSkor;
 
-  SearchFilter copyWith({String? query, List<String>? tags, bool? and, double? minSkor}) =>
+  /// Seçili kategori ya da boş kategori grubu; hepsi için boş.
+  final String kategori;
+
+  bool get suzuluyor => tags.isNotEmpty || kategori.isNotEmpty;
+
+  SearchFilter copyWith({String? query, List<String>? tags, bool? and, double? minSkor, String? kategori}) =>
       SearchFilter(
         query: query ?? this.query,
         tags: tags ?? this.tags,
         and: and ?? this.and,
         minSkor: minSkor ?? this.minSkor,
+        kategori: kategori ?? this.kategori,
       );
 }
 
@@ -35,6 +41,9 @@ class SearchFilterNotifier extends Notifier<SearchFilter> {
     state = state.copyWith(tags: tags);
   }
 
+  /// Aynı kategoriye ikinci dokunuş süzgeci kaldırır.
+  void toggleKategori(String ad) => state = state.copyWith(kategori: state.kategori == ad ? '' : ad);
+  void setKategori(String ad) => state = state.copyWith(kategori: ad);
   void setAnd(bool and) => state = state.copyWith(and: and);
   void setMinSkor(double v) => state = state.copyWith(minSkor: v);
 }
@@ -55,34 +64,39 @@ final revisionProvider = NotifierProvider<RevisionNotifier, int>(RevisionNotifie
 /// önbellekte olsun diye sayfalar sırayla alınır.
 Future<BookmarkPage> _loadAll(ApiClient api, SearchFilter f) async {
   const size = 500;
-  final first = await api.list(tags: f.tags, and: f.and, limit: size);
+  final first = await api.list(tags: f.tags, and: f.and, kategori: f.kategori, limit: size);
   final items = [...first.kayitlar];
   while (items.length < first.toplam) {
-    final next = await api.list(tags: f.tags, and: f.and, limit: size, offset: items.length);
+    final next =
+        await api.list(tags: f.tags, and: f.and, kategori: f.kategori, limit: size, offset: items.length);
     if (next.kayitlar.isEmpty) break;
     items.addAll(next.kayitlar);
   }
-  return BookmarkPage(first.toplam, items, first.etiketler);
+  return BookmarkPage(first.toplam, items, first.etiketler,
+      kategoriler: first.kategoriler, hazirKategoriler: first.hazirKategoriler);
 }
 
 /// Liste (etiketlerle birlikte). Arama kutusu boşken gösterilir.
 /// Filtresiz liste her başarılı yüklemede önbelleğe yazılır; bağlantı yoksa
-/// önbellekteki liste (etiket filtresi cihazda uygulanarak) gösterilir.
+/// önbellekteki liste (etiket ve kategori filtresi cihazda uygulanarak) gösterilir.
 final bookmarkPageProvider = FutureProvider<BookmarkPage>((ref) async {
   ref.watch(revisionProvider);
   final f = ref.watch(searchFilterProvider);
   final store = ref.watch(offlineStoreProvider);
   try {
     final page = await _loadAll(ref.watch(apiClientProvider), f);
-    if (f.tags.isEmpty) await store.saveList(page);
+    if (!f.suzuluyor) await store.saveList(page);
     return page;
   } on ApiException catch (e) {
     if (!e.baglantiYok) rethrow;
     final cached = await store.loadList();
     if (cached == null) rethrow;
-    final items = filterByTags(cached.kayitlar, f.tags, and: f.and);
+    final items = filterByTags(cached.kayitlar, f.tags, and: f.and, kategori: f.kategori);
     return BookmarkPage(items.length, items, cached.etiketler,
-        cevrimdisi: true, kaydedilme: cached.kaydedilme);
+        kategoriler: cached.kategoriler,
+        hazirKategoriler: cached.hazirKategoriler,
+        cevrimdisi: true,
+        kaydedilme: cached.kaydedilme);
   }
 });
 
@@ -101,13 +115,14 @@ final searchResultsProvider = FutureProvider<SearchResults>((ref) async {
   try {
     final items = await ref
         .watch(apiClientProvider)
-        .search(f.query, tags: f.tags, and: f.and, minSkor: f.minSkor);
+        .search(f.query, tags: f.tags, and: f.and, minSkor: f.minSkor, kategori: f.kategori);
     return SearchResults(items);
   } on ApiException catch (e) {
     if (!e.baglantiYok) rethrow;
     final cached = await ref.watch(offlineStoreProvider).loadList();
     if (cached == null) rethrow;
-    return SearchResults(localSearch(cached.kayitlar, f.query, tags: f.tags, and: f.and),
+    return SearchResults(
+        localSearch(cached.kayitlar, f.query, tags: f.tags, and: f.and, kategori: f.kategori),
         cevrimdisi: true);
   }
 });

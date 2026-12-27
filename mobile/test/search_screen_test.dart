@@ -16,11 +16,11 @@ class FakeApi extends ApiClient {
   final queries = <String>[];
 
   @override
-  Future<BookmarkPage> list({List<String> tags = const [], bool and = false, bool arsiv = false, int limit = 100, int offset = 0}) async =>
+  Future<BookmarkPage> list({List<String> tags = const [], bool and = false, bool arsiv = false, String kategori = '', int limit = 100, int offset = 0}) async =>
       BookmarkPage(2, [bm('1', 'Python notları'), bm('2', 'Kedi bakımı')], ['kod']);
 
   @override
-  Future<List<Bookmark>> search(String q, {List<String> tags = const [], bool and = false, double minSkor = 0, int k = 30}) async {
+  Future<List<Bookmark>> search(String q, {List<String> tags = const [], bool and = false, double minSkor = 0, String kategori = '', int k = 30}) async {
     queries.add(q);
     return [bm('2', 'Kedi bakımı', rozet: 'Yüksek')];
   }
