@@ -1,6 +1,7 @@
 """Kayıt eklerken tekrar kontrolü: aynı link ve çok yüksek semantik benzerlik."""
 from __future__ import annotations
 
+import re
 from urllib.parse import urlsplit
 
 import numpy as np
@@ -8,6 +9,10 @@ import numpy as np
 from src.enrich import canonical_url
 
 SIMILARITY_THRESHOLD = 0.90
+
+# Aynı gönderi /p/KOD, /reel/KOD, /reels/KOD, /tv/KOD ya da /kullanici/p/KOD olarak gelebilir;
+# paylaş menüsü ile Instagram'ın veri dosyası farklı biçim kullanır. /reels/audio/... ses sayfasıdır.
+_INSTAGRAM_POST_RE = re.compile(r"^/(?:[^/]+/)?(?:p|reels?|tv)/(?!audio(?:/|$))([A-Za-z0-9_-]+)", re.I)
 
 
 def link_key(url) -> str:
@@ -19,6 +24,10 @@ def link_key(url) -> str:
     host = parts.netloc.lower()
     if host.startswith("www."):
         host = host[4:]
+    if host in ("instagram.com", "m.instagram.com"):
+        post = _INSTAGRAM_POST_RE.match(parts.path)
+        if post:
+            return f"instagram.com/p/{post.group(1)}"
     path = parts.path.rstrip("/")
     query = f"?{parts.query}" if parts.query else ""
     return f"{host}{path}{query}"

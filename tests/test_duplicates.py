@@ -12,6 +12,21 @@ def test_link_key_normalizes_variants():
     assert link_key("") == "" and link_key(None) == "" and link_key("#") == ""
 
 
+def test_link_key_same_instagram_post_in_every_form():
+    key = link_key("https://www.instagram.com/p/AbC_1-x/")
+    for url in (
+        "https://www.instagram.com/reel/AbC_1-x/?igsh=MTVy",
+        "https://instagram.com/reels/AbC_1-x",
+        "https://www.instagram.com/tv/AbC_1-x/",
+        "https://www.instagram.com/bir.hesap/p/AbC_1-x/",
+        "https://www.instagram.com/bir.hesap/reel/AbC_1-x/?hl=tr",
+    ):
+        assert link_key(url) == key, url
+    assert link_key("https://www.instagram.com/p/abc_1-x/") != key  # kodda büyük/küçük harf ayrımı var
+    assert link_key("https://www.instagram.com/bir.hesap/") != key
+    assert link_key("https://www.instagram.com/reels/audio/123/") != link_key("https://www.instagram.com/reels/audio/456/")
+
+
 def test_find_duplicate_link():
     links = ["https://elevenlabs.io", "", "https://www.midjourney.com/"]
     assert find_duplicate_link(links, "midjourney.com") == 2
