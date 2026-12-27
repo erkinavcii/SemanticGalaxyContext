@@ -83,6 +83,53 @@ jobs:
           python3 -c "import json; r=json.load(open('/tmp/ara.json'))['sonuclar']; assert r[0]['baslik']=='Kedi bakımı', r"
           curl -sf -H "$H" http://127.0.0.1:8000/galaxy | grep -q '"rid"'
           docker stats --no-stream api
+      - name: Toplu aktarma (gerçek modelle 200 kayıt, süre ve bellek)
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request
+
+          KONULAR = {
+              "yemek": "Fırında sebzeli makarna tarifi, malzemeler ve pişirme süresi. Ailecek sevdik, mutlaka dene",
+              "gezi": "Hafta sonu için sakin bir koy, kamp alanı ve yürüyüş rotası. Gün batımı çok güzel",
+              "spor": "Evde ekipmansız karın ve bacak egzersizleri, on dakikalık ısınma programı",
+              "kod": "Python ile veri analizi, pandas ipuçları ve küçük bir otomasyon örneği",
+          }
+
+          def istek(yol, govde=None):
+              r = urllib.request.Request(
+                  "http://127.0.0.1:8000" + yol,
+                  data=None if govde is None else json.dumps(govde).encode(),
+                  headers={"Authorization": "Bearer ci-token", "Content-Type": "application/json"},
+                  method="GET" if govde is None else "POST",
+              )
+              t = time.time()
+              with urllib.request.urlopen(r, timeout=300) as y:
+                  veri = y.read()
+              return veri, time.time() - t
+
+          adlar = list(KONULAR)
+          kayitlar = [
+              {
+                  "baslik": f"{KONULAR[adlar[i % 4]][:40]} {i}",
+                  "aciklama": f"{KONULAR[adlar[i % 4]]} ({i})",
+                  "link": f"https://www.instagram.com/reel/CI{i}/",
+                  "tags": [adlar[i % 4]],
+                  "tarih": "2025-06-01",
+              }
+              for i in range(200)
+          ]
+          for bas in range(0, 200, 40):
+              veri, sure = istek("/bookmarks/bulk", {"kayitlar": kayitlar[bas : bas + 40], "kanal": "import_instagram"})
+              sonuc = json.loads(veri)
+              print(f"parti {bas // 40 + 1}: {sonuc['eklendi']} eklendi, {sure:.1f} sn")
+              assert sonuc["eklendi"] == 40, sonuc
+          _, sure = istek("/galaxy/refit", {})
+          print(f"yerleşim: {sure:.1f} sn")
+          veri, _ = istek("/search?q=tatilde%20nereye%20gidelim&k=5")
+          bulunan = [k["tags"] for k in json.loads(veri)["sonuclar"]]
+          assert all(t == ["gezi"] for t in bulunan), bulunan
+          PY
+          docker stats --no-stream api
       - name: Konteyner logları
         if: always()
         run: docker logs api || true
