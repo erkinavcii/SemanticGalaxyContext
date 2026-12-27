@@ -33,6 +33,10 @@ class Store(Protocol):
         """Kaydı günceller ve (değişmiş olabilecek) kimliğini döndürür."""
         ...
 
+    def update_many(self, changes: dict[str, dict]) -> int:
+        """Kimlik -> alanlar. Başlık ve link değişmemeli (kimlikler sabit kalsın). Bulunmayan kayıt atlanır."""
+        ...
+
 
 def _empty_frame() -> pd.DataFrame:
     df = normalize_records(pd.DataFrame(columns=COLUMNS))
@@ -76,6 +80,12 @@ class MemoryStore:
                 raise RecordNotFound(rid)
             self._rows[rid].update({k: v for k, v in fields.items() if k in COLUMNS})
             return rid
+
+    def update_many(self, changes: dict[str, dict]) -> int:
+        known = {rid: fields for rid, fields in changes.items() if rid in self._rows}
+        for rid, fields in known.items():
+            self.update(rid, fields)
+        return len(known)
 
 
 class CsvStore:
@@ -127,6 +137,21 @@ class CsvStore:
             row = df.iloc[pos]
             return recall_id(row["Baslik"], row["Link"])
 
+    def update_many(self, changes: dict[str, dict]) -> int:
+        with self._lock:
+            df = self._read()
+            count = 0
+            for index, rid in zip(df.index, self._ids(df)):
+                if rid not in changes:
+                    continue
+                for col, value in changes[rid].items():
+                    if col in COLUMNS:
+                        df.loc[index, col] = value
+                count += 1
+            if count:
+                write_records(df, self.path)
+            return count
+
 
 # Uygulama kolonu -> Supabase `bookmarks` kolonu (PLAN_ETKILESIM P2.1 şeması)
 SUPABASE_COLUMNS = {
@@ -140,6 +165,8 @@ SUPABASE_COLUMNS = {
     "SonGosterim": "son_gosterim",
     "HatirlamaSayisi": "gosterim_sayisi",
     "Durum": "durum",
+    "Kategori": "kategori",
+    "KategoriKaynak": "kategori_kaynak",
 }
 PAGE_SIZE = 1000  # Supabase istek başına en fazla 1000 satır döner
 
@@ -195,21 +222,27 @@ class SupabaseStore:
         df.insert(0, ID_COLUMN, [str(r["id"]) for r in rows])
         return df.reset_index(drop=True)
 
-    def _payload(self, record: dict) -> dict:
+    def _payload(self, record: dict, kategori: bool) -> dict:
         payload = _to_db(record)
+        if not kategori:  # boşken gönderilmez: supabase/schema.sql yeniden çalıştırılmadıysa ekleme bozulmasın
+            payload.pop("kategori", None)
+            payload.pop("kategori_kaynak", None)
         payload["kanal"] = record.get("_kanal", self.kanal)
         if not payload.get("created_at"):
             payload.pop("created_at", None)
         return payload
 
     def insert(self, record: dict) -> str:
-        data = self.client.table(self.table).insert(self._payload(record)).execute().data
+        payload = self._payload(record, kategori=bool(record.get("Kategori")))
+        data = self.client.table(self.table).insert(payload).execute().data
         return str(data[0]["id"])
 
     def insert_many(self, records: list[dict]) -> int:
         if not records:
             return 0
-        rows = [self._payload(r) for r in records]
+        # Toplu eklemede bütün satırların anahtarları aynı olmalı (PostgREST kuralı)
+        kategori = any(r.get("Kategori") for r in records)
+        rows = [self._payload(r, kategori) for r in records]
         return len(self.client.table(self.table).insert(rows).execute().data)
 
     def update(self, rid: str, fields: dict) -> str:
@@ -217,3 +250,13 @@ class SupabaseStore:
         if not data:
             raise RecordNotFound(rid)
         return rid
+
+    def update_many(self, changes: dict[str, dict]) -> int:
+        """Aynı değişikliği alan kayıtlar tek istekte güncellenir (ör. aynı kategori)."""
+        groups: dict[tuple, list[int]] = {}
+        for rid, fields in changes.items():
+            groups.setdefault(tuple(sorted(_to_db(fields).items())), []).append(int(rid))
+        return sum(
+            len(self.client.table(self.table).update(dict(fields)).in_("id", ids).execute().data)
+            for fields, ids in groups.items()
+        )

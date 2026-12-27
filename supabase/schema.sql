@@ -26,6 +26,10 @@ alter table bookmarks add constraint bookmarks_kanal_check
   check (kanal in ('streamlit', 'telegram', 'mobil', 'mobil_paylas',
                    'import_csv', 'import_instagram', 'import_tarayici'));
 
+-- Kategori: koleksiyondan, otomatik ya da elle (src/categories.py). Boş = kategorisi yok.
+alter table bookmarks add column if not exists kategori text not null default '';
+alter table bookmarks add column if not exists kategori_kaynak text not null default '';
+
 -- Aynı link iki kez kaydedilemez (boş link hariç: linksiz notlar serbest)
 create unique index if not exists bookmarks_link_uniq on bookmarks (link) where link <> '';
 create index if not exists bookmarks_durum_idx on bookmarks (durum);

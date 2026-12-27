@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from api.main import create_app  # noqa: E402
 from api.service import GalaxyService  # noqa: E402
 from api.settings import Settings  # noqa: E402
+from src.categories import KATEGORILER  # noqa: E402
 from src.store import MemoryStore  # noqa: E402
 
 TOKEN = "test-token"
@@ -224,3 +225,109 @@ def test_description_is_optional_only_with_link(client):
     assert ok.status_code == 201
     no_link = client.post("/bookmarks", json={"baslik": "Not", "aciklama": ""}, headers=AUTH)
     assert no_link.status_code == 422 and no_link.json()["hata"] == "eksik_alan"
+
+
+# --- kategoriler ---
+class KonuEncoder(HashEncoder):
+    """Örnek cümlelere ve belirli kelimelere konu verir, gerisi HashEncoder."""
+
+    KELIME = {"makarna": "Yemek", "koy": "Gezi"}
+
+    def encode(self, texts, normalize_embeddings=True, **kwargs):
+        out = super().encode(texts)
+        ornek = {o: ad for ad, liste in KATEGORILER.items() for o in liste}
+        for i, t in enumerate(texts):
+            ad = ornek.get(t) or next((k for s, k in self.KELIME.items() if s in t.lower()), None)
+            if ad:
+                eksen = np.zeros(384, dtype=np.float32)
+                eksen[list(KATEGORILER).index(ad)] = 1.0
+                out[i] = eksen
+        return out
+
+
+@pytest.fixture
+def kategorili(tmp_path):
+    store = MemoryStore(SEED)
+    service = GalaxyService(store, KonuEncoder(), "konu-test", cache_dir=tmp_path)
+    return TestClient(create_app(Settings(api_token=TOKEN), service_factory=lambda: service))
+
+
+def _liste(client, **params):
+    return client.get("/bookmarks", params=params, headers=AUTH).json()
+
+
+def _by_title(client):
+    return {k["baslik"]: k for k in _liste(client, limit=500)["kayitlar"]}
+
+
+def test_bulk_import_categorises_and_leaves_old_records_alone(kategorili):
+    assert _liste(kategorili)["kategoriler"] == []  # aktarımdan önce kategori satırı yok
+    body = _bulk(
+        kategorili,
+        [
+            _gonderi(1, tags=[]),
+            _gonderi(2, aciklama="Sakin bir koy buldum", tags=["Yaz Planı"], kategori="Yaz Planı"),
+            _gonderi(3, aciklama="Bugün böyle hissettim", tags=[]),
+            _gonderi(4, aciklama="", baslik="@hesap · Instagram", tags=[]),
+        ],
+    ).json()
+    assert body["kategoriler"] == {"Yemek": 1, "Yaz Planı": 1, "Kategorisiz": 1, "Açıklamasız": 1}
+
+    kayit = _by_title(kategorili)
+    assert (kayit["Gönderi 1"]["kategori"], kayit["Gönderi 1"]["kategori_kaynak"]) == ("Yemek", "oto")
+    # Koleksiyon adı olduğu gibi kalır, açıklamasındaki konu onu değiştirmez
+    assert (kayit["Gönderi 2"]["kategori"], kayit["Gönderi 2"]["kategori_kaynak"]) == ("Yaz Planı", "koleksiyon")
+    assert kayit["Gönderi 3"]["kategori"] == kayit["Gönderi 3"]["kategori_kaynak"] == ""
+    assert all(kayit[f"Kayıt {i}"]["kategori"] == "" for i in range(8))
+
+    page = _liste(kategorili)
+    assert {k["ad"]: k["adet"] for k in page["kategoriler"]} == {
+        "Yaz Planı": 1,
+        "Yemek": 1,
+        "Kategorisiz": 9,
+        "Açıklamasız": 1,
+    }
+    assert "Yemek" in page["hazir_kategoriler"]
+    assert [k["baslik"] for k in _liste(kategorili, kategori="Yemek")["kayitlar"]] == ["Gönderi 1"]
+    assert _liste(kategorili, kategori="Açıklamasız")["toplam"] == 1
+    arama = kategorili.get("/search", params={"q": "makarna", "kategori": "Yaz Planı"}, headers=AUTH).json()
+    assert [k["baslik"] for k in arama["sonuclar"]] == ["Gönderi 2"]
+
+
+def test_manual_category_survives_reimport(kategorili):
+    gonderiler = [_gonderi(1), _gonderi(2), _gonderi(3)]
+    _bulk(kategorili, gonderiler)
+    kayit = _by_title(kategorili)
+
+    def patch(baslik, kategori):
+        r = kategorili.patch(f"/bookmarks/{kayit[baslik]['id']}", json={"kategori": kategori}, headers=AUTH)
+        return r.json()["kategori"], r.json()["kategori_kaynak"]
+
+    assert patch("Gönderi 1", " Hafta  sonu ") == ("Hafta sonu", "elle")
+    assert patch("Gönderi 2", "Kategorisiz") == ("", "elle")
+    # Başka alanı düzenlemek kategoriye dokunmaz
+    r = kategorili.patch(f"/bookmarks/{kayit['Gönderi 3']['id']}", json={"tags": ["x"]}, headers=AUTH)
+    assert (r.json()["kategori"], r.json()["kategori_kaynak"]) == ("Yemek", "oto")
+
+    again = _bulk(kategorili, [{**g, "kategori": "Koleksiyonum"} for g in gonderiler]).json()
+    assert (again["eklendi"], again["zaten_var"], again["kategori_verilen"]) == (0, 3, 0)
+    son = _by_title(kategorili)
+    assert [son[f"Gönderi {i}"]["kategori"] for i in (1, 2, 3)] == ["Hafta sonu", "", "Yemek"]
+
+
+def test_reimport_fills_only_empty_categories(kategorili):
+    # Kategori özelliğinden önce aktarılmış kayıtlar: kategori ve kaynak boş
+    eski = {"baslik": "Eski", "link": "https://www.instagram.com/p/ESKI/", "aciklama": "makarna notum", "tags": "a"}
+    kategorili.post("/bookmarks", json=eski, headers=AUTH)
+    once = _by_title(kategorili)["Eski"]
+    assert once["kategori"] == ""
+    body = _bulk(kategorili, [_gonderi(9, link=eski["link"], aciklama="dosyadaki metin", tags=[])]).json()
+    assert (body["eklendi"], body["zaten_var"], body["kategori_verilen"]) == (0, 1, 1)
+    sonra = _by_title(kategorili)["Eski"]
+    assert (sonra.pop("kategori"), sonra.pop("kategori_kaynak")) == ("Yemek", "oto")
+    assert sonra == {k: v for k, v in once.items() if not k.startswith("kategori")}
+
+
+def test_collection_spelling_wins_over_automatic_name(kategorili):
+    _bulk(kategorili, [_gonderi(1), _gonderi(2, kategori="yemek")])
+    assert {k["ad"]: k["adet"] for k in _liste(kategorili)["kategoriler"]}["yemek"] == 2

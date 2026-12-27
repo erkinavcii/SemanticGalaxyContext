@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.categories import gruplar
 from src.search_core import safe_display_url
 
 COSMIC_PALETTE: tuple[str, ...] = (
@@ -134,6 +135,21 @@ def _shorten(text: str, limit: int = MAX_DESC_CHARS) -> str:
     return text if len(text) <= limit else text[:limit].rstrip() + "…"
 
 
+def _color_groups(df: pd.DataFrame, tag_lists: list[list[str]]) -> list[str]:
+    """Yıldızın rengi ve lejanddaki grubu: kategorisi varsa o, yoksa ilk etiketi.
+
+    Kategori kullanılan bir galakside etiketsiz ve kategorisiz kayıtlar "genel" yerine listedeki
+    `Kategorisiz` / `Açıklamasız` gruplarında görünür. Kategori hiç yoksa davranış eskisi gibidir.
+    """
+    first = [tags[0] for tags in tag_lists]
+    if "Kategori" not in df.columns or not df["Kategori"].astype(bool).any():
+        return first
+    return [
+        str(group) if category or tag == "genel" else tag
+        for group, category, tag in zip(gruplar(df), df["Kategori"], first)
+    ]
+
+
 def prepare_galaxy_payload(
     df: pd.DataFrame,
     embeddings: np.ndarray,
@@ -176,7 +192,7 @@ def prepare_galaxy_payload(
         for v in (df["Kaynak"] if "Kaynak" in df.columns else ["web"] * n_items)
     ]
     tag_lists = [_extract_tags(v) for v in df.get("Tags", [""] * n_items)]
-    primary_tags = [tags[0] for tags in tag_lists]
+    primary_tags = _color_groups(df, tag_lists)
 
     cat_counts: dict[str, int] = {}
     for pt in primary_tags:

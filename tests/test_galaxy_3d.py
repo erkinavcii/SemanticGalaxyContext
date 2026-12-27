@@ -249,3 +249,20 @@ def test_small_galaxy_layout_is_untouched():
     expected = centered * (GALAXY_RADIUS / np.linalg.norm(centered, axis=1).max())
     pos = np.array([x["pos"] for x in prepare_galaxy_payload(df, np.ones((len(df), 4)))["nodes"]])
     np.testing.assert_allclose(pos, expected, atol=1e-3)
+
+
+def test_category_colours_the_star_when_categories_are_used():
+    df = pd.DataFrame(
+        {
+            "Baslik": list("abcd"),
+            "Aciklama": ["x", "x", "", "x"],
+            "Link": [""] * 4,
+            "Tags": ["ai, ses", "genel", "genel", "tasarım"],
+            "Kategori": ["Yemek", "", "", ""],
+        }
+    )
+    emb = np.eye(4, dtype=np.float32)
+    gruplar = [n["primary_tag"] for n in prepare_galaxy_payload(df, emb)["nodes"]]
+    assert gruplar == ["Yemek", "Kategorisiz", "Açıklamasız", "tasarım"]
+    df["Kategori"] = ""  # kategori kullanılmıyorsa eskisi gibi ilk etiket
+    assert [n["primary_tag"] for n in prepare_galaxy_payload(df, emb)["nodes"]] == ["ai", "genel", "genel", "tasarım"]

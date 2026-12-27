@@ -2,21 +2,17 @@
 
 Kullanım (repo kökünden, gerçek model indirir):
     python scripts/kategori_olc.py
-    python scripts/kategori_olc.py --vektor vektorler.npz   # eşik ayarı için embedding'leri de yazar
 """
 from __future__ import annotations
 
-import argparse
 import sys
 from collections import Counter
 from pathlib import Path
 
-import numpy as np
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.categories import KATEGORILER, KONUSUZ, Kategorici, metin_hazirla  # noqa: E402
+from src.categories import KATEGORILER, Kategorici  # noqa: E402
 
 VERI = ROOT / "scripts" / "veri" / "kategori_ornekleri.txt"
 
@@ -51,10 +47,6 @@ def olc(kategorici: Kategorici, satirlar: list[tuple[str, str, str]]) -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--vektor", help="embedding'lerin yazılacağı .npz")
-    args = ap.parse_args()
-
     from src.onnx_encoder import OnnxEncoder
 
     encoder = OnnxEncoder.from_hub()
@@ -71,13 +63,6 @@ def main() -> int:
             f"{kume}: {konulu} açıklamanın {atanan} tanesine kategori verildi, {s.get('dogru', 0)} doğru, "
             f"{s.get('yanlis', 0)} yanlış; {s.get('bos', 0)} boş. "
             f"Konusuz {konusuz} metnin {s.get('konusuz_yanlis', 0)} tanesine yanlışlıkla kategori verildi."
-        )
-    if args.vektor:
-        ornekler = [o for liste in (*KATEGORILER.values(), KONUSUZ) for o in liste]
-        np.savez_compressed(
-            args.vektor,
-            ornek=encoder.encode(ornekler),
-            metin=encoder.encode([metin_hazirla(a) for _, _, a in satirlar]),
         )
     return 0
 

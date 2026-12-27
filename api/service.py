@@ -7,11 +7,22 @@ tamamen bellekte yapılır (PLAN_MOBIL M-K8).
 from __future__ import annotations
 
 import threading
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from src.categories import (
+    KATEGORILER,
+    KAYNAK_ELLE,
+    KAYNAK_KOLEKSIYON,
+    KAYNAK_OTO,
+    Kategorici,
+    gruplar,
+    kategori_ozeti,
+    temiz_kategori,
+)
 from src.data import COLUMNS, build_new_record, get_unique_tags, tag_mask, today_str
 from src.duplicates import find_duplicate_link, find_similar, link_key
 from src.engine import RECALL_ACTIONS, recall_updates, suggest_tags
@@ -46,6 +57,7 @@ class GalaxyService:
         self._emb_cache: dict = {}
         self._umap_state: dict = {}
         self._layout_stale = False
+        self._kategorici = Kategorici(self._encode)
         self.df = pd.DataFrame()
         self.emb = np.empty((0, 0), dtype=np.float32)
         self.refresh()
@@ -102,6 +114,10 @@ class GalaxyService:
             return np.ones(len(self.df), dtype=bool)
         return (self.df["Durum"] != DURUM_ARSIV).to_numpy()
 
+    def _filter(self, tags: list[str] | None, use_and: bool, include_archived: bool, kategori: str) -> np.ndarray:
+        mask = self._visible(include_archived) & tag_mask(self.df, tags or [], use_and).to_numpy()
+        return mask & (gruplar(self.df) == kategori) if kategori else mask
+
     # --- okuma ---
     def record(self, pos: int) -> dict:
         row = self.df.iloc[pos]
@@ -117,6 +133,8 @@ class GalaxyService:
             "son_gosterim": str(row["SonGosterim"]),
             "hatirlama_sayisi": int(row["HatirlamaSayisi"]),
             "durum": str(row["Durum"]),
+            "kategori": str(row["Kategori"]),
+            "kategori_kaynak": str(row["KategoriKaynak"]),
             "konum": [float(row["x"]), float(row["y"]), float(row["z"])],
         }
 
@@ -133,17 +151,24 @@ class GalaxyService:
         include_archived: bool = False,
         limit: int = 100,
         offset: int = 0,
+        kategori: str = "",
     ) -> dict:
         with self._lock:
+            hazir = list(KATEGORILER)
             if self.df.empty:
-                return {"toplam": 0, "kayitlar": [], "etiketler": []}
-            mask = self._visible(include_archived) & tag_mask(self.df, tags or [], use_and).to_numpy()
+                return {
+                    "toplam": 0, "kayitlar": [], "etiketler": [], "kategoriler": [], "hazir_kategoriler": hazir
+                }
+            mask = self._filter(tags, use_and, include_archived, kategori)
+            visible = self.df[self._visible(include_archived)]
             positions = np.flatnonzero(mask)[::-1]  # en yeni en üstte
             page = positions[offset : offset + limit]
             return {
                 "toplam": int(len(positions)),
                 "kayitlar": [self.record(int(p)) for p in page],
-                "etiketler": get_unique_tags(self.df[self._visible(include_archived)]),
+                "etiketler": get_unique_tags(visible),
+                "kategoriler": kategori_ozeti(visible),
+                "hazir_kategoriler": hazir,
             }
 
     def get(self, rid: str, neighbors: int = 5) -> dict:
@@ -165,13 +190,13 @@ class GalaxyService:
         include_archived: bool = False,
         min_score: float = 0.0,
         limit: int = 20,
+        kategori: str = "",
     ) -> dict:
         query = (query or "").strip()
         with self._lock:
             if self.df.empty or not query:
                 return {"sorgu": query, "sonuclar": []}
-            mask = self._visible(include_archived) & tag_mask(self.df, tags or [], use_and).to_numpy()
-            positions = np.flatnonzero(mask)
+            positions = np.flatnonzero(self._filter(tags, use_and, include_archived, kategori))
             if positions.size == 0:
                 return {"sorgu": query, "sonuclar": []}
             qv = self._encode([query])[0]
@@ -252,10 +277,19 @@ class GalaxyService:
         "Çok benzer" uyarısı burada sorulmaz: kullanıcı bunları zaten kaydetmişti ve yüzlerce kayıtta tek
         tek sorulamaz. Açıklama boş olabilir; "Bugün Hatırla" böyle kayıtlarda "Bu neydi?" diye sorar.
         Aynı dosyayı yeniden göndermek zararsızdır (hepsi `zaten_var` döner).
+
+        Kategori: öğeyle gelen (koleksiyon adı) olduğu gibi kullanılır, yoksa açıklamadan tahmin edilir. Kayıtlı
+        olanların yalnızca boş kategorisi doldurulur; kullanıcının seçtiği ya da boşalttığı kategoriye dokunulmaz.
         """
         with self._lock:
-            seen = {k for k in map(link_key, self.df["Link"].tolist()) if k} if not self.df.empty else set()
+            seen = {k: i for i, k in enumerate(map(link_key, self.df["Link"].tolist())) if k} if len(self.df) else {}
+            bilinen = [k["ad"] for k in kategori_ozeti(self.df)]
+            for item in items:  # koleksiyonlar önce: aynı adlı otomatik kategori kullanıcının yazışını alır
+                ad = temiz_kategori(item.get("kategori"), bilinen)
+                if ad and ad not in bilinen:
+                    bilinen.append(ad)
             records, results = [], []
+            bos_kategorili: dict[str, dict] = {}
             for item in items:
                 link = canonical_url(item.get("link", ""))
                 key = link_key(link)
@@ -263,10 +297,15 @@ class GalaxyService:
                 if not key or not baslik:
                     results.append({"link": item.get("link", ""), "durum": "hata", "mesaj": "Link ya da başlık yok."})
                     continue
+                kategori = temiz_kategori(item.get("kategori"), bilinen)
                 if key in seen:
                     results.append({"link": link, "durum": "zaten_var"})
+                    pos = seen[key]
+                    row = self.df.iloc[pos] if pos is not None else None
+                    if row is not None and not row["Kategori"] and not row["KategoriKaynak"]:
+                        bos_kategorili[str(row[ID_COLUMN])] = {"Aciklama": row["Aciklama"], "Kategori": kategori}
                     continue
-                seen.add(key)
+                seen[key] = None  # bu partide eklendi
                 tags = item.get("tags") or []
                 record = build_new_record(
                     baslik,
@@ -276,13 +315,39 @@ class GalaxyService:
                     eklenme=item.get("tarih") or None,
                 )
                 record["_kanal"] = kanal
+                record["Kategori"] = kategori
                 records.append(record)
                 results.append({"link": link, "durum": "eklendi"})
+            self._kategorile([*records, *bos_kategorili.values()], bilinen)
+            dolan = {
+                rid: {k: v[k] for k in ("Kategori", "KategoriKaynak")}
+                for rid, v in bos_kategorili.items()
+                if v["Kategori"]
+            }
             if records:
                 self.store.insert_many(records)
-                self.refresh(layout=False)
+            if dolan:
+                self.store.update_many(dolan)
+            if records or dolan:
+                # Yalnızca kategori değiştiyse konumlar aynı kalır, ertelemeye gerek yok
+                self.refresh(layout=not records and not self._layout_stale)
             counts = {d: sum(r["durum"] == d for r in results) for d in ("eklendi", "zaten_var", "hata")}
-            return {**counts, "sonuclar": results}
+            islenen = pd.DataFrame([*records, *(bos_kategorili[rid] for rid in dolan)], columns=["Kategori", "Aciklama"])
+            return {
+                **counts,
+                "kategori_verilen": len(dolan),
+                "kategoriler": dict(Counter(gruplar(islenen).tolist())),
+                "sonuclar": results,
+            }
+
+    def _kategorile(self, records: list[dict], bilinen: list[str]) -> None:
+        """Kategorisi boş kayıtlara açıklamadan kategori verir (emin değilse boş bırakır)."""
+        for r in records:
+            r["KategoriKaynak"] = KAYNAK_KOLEKSIYON if r["Kategori"] else ""
+        bos = [r for r in records if not r["Kategori"]]
+        for r, tahmin in zip(bos, self._kategorici.tahmin([str(r["Aciklama"]) for r in bos])):
+            if tahmin.kategori:
+                r.update(Kategori=temiz_kategori(tahmin.kategori, bilinen), KategoriKaynak=KAYNAK_OTO)
 
     def update(self, rid: str, fields: dict) -> dict:
         allowed = {"baslik": "Baslik", "aciklama": "Aciklama", "tags": "Tags", "link": "Link", "durum": "Durum"}
@@ -304,6 +369,11 @@ class GalaxyService:
             changes[col] = value
         with self._lock:
             self._pos(rid)
+            if fields.get("kategori") is not None:
+                # Boş seçim de kullanıcının kararıdır: "elle" kalır, sonraki aktarım doldurmaz
+                bilinen = [k["ad"] for k in kategori_ozeti(self.df)]
+                changes["Kategori"] = temiz_kategori(fields["kategori"], bilinen)
+                changes["KategoriKaynak"] = KAYNAK_ELLE
             try:
                 new_id = self.store.update(rid, changes)
             except RecordNotFound:

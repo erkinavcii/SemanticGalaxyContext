@@ -46,6 +46,8 @@ class ImportItem(BaseModel):
     aciklama: str = Field(default="", max_length=5000)
     tags: list[str] = Field(default_factory=list, max_length=30)
     tarih: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    # Kullanıcının kendi grubu (Instagram koleksiyonu). Boşsa sunucu açıklamadan tahmin eder.
+    kategori: str = Field(default="", max_length=200)
 
 
 class ImportBatch(BaseModel):
@@ -59,6 +61,7 @@ class BookmarkPatch(BaseModel):
     link: str | None = Field(default=None, max_length=2000)
     tags: str | list[str] | None = None
     durum: str | None = None
+    kategori: str | None = Field(default=None, max_length=200)
 
 
 class EnrichRequest(BaseModel):
@@ -143,8 +146,11 @@ def create_app(settings: Settings, service_factory=None) -> FastAPI:
         arsiv: bool = False,
         limit: int = Query(100, ge=1, le=500),
         offset: int = Query(0, ge=0),
+        kategori: str = Query("", max_length=200),
     ):
-        return svc.list(tags=tags, use_and=mod == "and", include_archived=arsiv, limit=limit, offset=offset)
+        return svc.list(
+            tags=tags, use_and=mod == "and", include_archived=arsiv, limit=limit, offset=offset, kategori=kategori
+        )
 
     @app.get("/bookmarks/{rid}", dependencies=auth)
     def get_bookmark(rid: str, svc: Svc):
@@ -187,8 +193,17 @@ def create_app(settings: Settings, service_factory=None) -> FastAPI:
         arsiv: bool = False,
         min_skor: float = Query(0.0, ge=0.0, le=1.0),
         k: int = Query(20, ge=1, le=100),
+        kategori: str = Query("", max_length=200),
     ):
-        return svc.search(q, tags=tags, use_and=mod == "and", include_archived=arsiv, min_score=min_skor, limit=k)
+        return svc.search(
+            q,
+            tags=tags,
+            use_and=mod == "and",
+            include_archived=arsiv,
+            min_score=min_skor,
+            limit=k,
+            kategori=kategori,
+        )
 
     @app.post("/enrich", dependencies=auth)
     def enrich_link(body: EnrichRequest):

@@ -25,11 +25,23 @@ COLUMNS = [
     "SonGosterim",
     "HatirlamaSayisi",
     "Durum",
+    "Kategori",
+    "KategoriKaynak",  # "koleksiyon" | "oto" | "elle" | "" (src/categories.py)
 ]
 # "Bugün Hatırla" günü kullanıcının saat dilimine göre döner (sunucu UTC olabilir)
 APP_TZ = "Europe/Istanbul"
 # Boş hücre CSV'den NaN okunur; hepsi boş metne çevrilir (açıklamasız kayıtlar "nan" görünmesin)
-TEXT_COLUMNS = ["Baslik", "Link", "Aciklama", "Tags", "Kaynak", "Gorsel", "EklenmeTarihi"]
+TEXT_COLUMNS = [
+    "Baslik",
+    "Link",
+    "Aciklama",
+    "Tags",
+    "Kaynak",
+    "Gorsel",
+    "EklenmeTarihi",
+    "Kategori",
+    "KategoriKaynak",
+]
 
 DEMO_DATA = {
     "Baslik": ["ElevenLabs", "Midjourney", "Notion AI", "ChatGPT", "Blender"],
@@ -137,4 +149,6 @@ def build_new_record(
         "SonGosterim": "",
         "HatirlamaSayisi": 0,
         "Durum": DURUM_HAZIR,
+        "Kategori": "",
+        "KategoriKaynak": "",
     }

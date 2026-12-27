@@ -8,10 +8,14 @@ taşımayan metinler `KONUSUZ` örnekleriyle elenir. Ölçüm: `scripts/kategori
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 import numpy as np
+import pandas as pd
+
+from src.search_core import turkish_lower
 
 KATEGORILER: dict[str, list[str]] = {
     "Yemek": [
@@ -368,3 +372,55 @@ class Kategorici:
             emin = ad and puan >= ESIK and fark >= FARK
             sonuc[i] = Tahmin(ad if emin else "", puan, fark, ad)
         return sonuc
+
+
+# --- kayıtlardaki kategori alanı ---
+# KategoriKaynak: otomatik kategori kullanıcınınkinden ayırt edilsin, sonraki aktarım onun seçimini ezmesin
+KAYNAK_OTO = "oto"
+KAYNAK_KOLEKSIYON = "koleksiyon"
+KAYNAK_ELLE = "elle"
+# Kategorisi boş kayıtların kendi grupları; dosyaya yazılmaz, listede ve süzgeçte hesaplanır
+GRUP_KATEGORISIZ = "Kategorisiz"
+GRUP_ACIKLAMASIZ = "Açıklamasız"
+BOS_GRUPLAR = (GRUP_KATEGORISIZ, GRUP_ACIKLAMASIZ)
+EN_UZUN_AD = 60
+
+
+def temiz_kategori(ad, bilinen: Iterable[str] = ()) -> str:
+    """Boşlukları düzeltir; adı yalnızca büyük/küçük harfte ayrılan bilinen bir kategori varsa onu döndürür."""
+    temiz = " ".join(str(ad or "").split())[:EN_UZUN_AD].strip()
+    anahtar = turkish_lower(temiz)
+    if anahtar in {turkish_lower(g) for g in BOS_GRUPLAR}:
+        return ""
+    return next((b for b in bilinen if turkish_lower(b) == anahtar), temiz)
+
+
+def gruplar(df: pd.DataFrame) -> np.ndarray:
+    """Her kaydın grubu: kategorisi, yoksa `Açıklamasız` ya da `Kategorisiz`."""
+    return np.array(
+        [
+            k or (GRUP_KATEGORISIZ if str(a).strip() else GRUP_ACIKLAMASIZ)
+            for k, a in zip(df["Kategori"], df["Aciklama"])
+        ],
+        dtype=object,
+    )
+
+
+def kategori_ozeti(df: pd.DataFrame) -> list[dict]:
+    """Kategoriler ve kayıt sayıları (en kalabalık önce, boş gruplar en sonda). Hiç kategori yoksa boş liste."""
+    if df.empty or not df["Kategori"].astype(bool).any():
+        return []
+    sayilar = Counter(gruplar(df))
+    return [
+        {"ad": ad, "adet": adet}
+        for ad, adet in sorted(sayilar.items(), key=lambda s: (s[0] in BOS_GRUPLAR, -s[1], s[0]))
+    ]
+
+
+def elle_degisenler(once: pd.DataFrame, sonra: pd.DataFrame) -> pd.DataFrame:
+    """Tabloda kategorisi değiştirilen (ya da yeni eklenen) satırları "elle" olarak işaretler."""
+    out = sonra.copy()
+    out["Kategori"] = [temiz_kategori("" if pd.isna(k) else k) for k in out["Kategori"]]
+    eski = once["Kategori"].reindex(out.index, fill_value="")
+    out.loc[out["Kategori"] != eski, "KategoriKaynak"] = KAYNAK_ELLE
+    return out

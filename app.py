@@ -6,6 +6,7 @@ import plotly.express as px
 import streamlit as st
 from wordcloud import WordCloud
 
+from src.categories import elle_degisenler
 from src.data import (
     COLUMNS,
     DATA_FILE,
@@ -787,11 +788,12 @@ with tab3:
                     "SonGosterim": st.column_config.TextColumn("Son Hatırlatma", disabled=True),
                     "HatirlamaSayisi": st.column_config.NumberColumn("Hatırlandı", disabled=True),
                     "Durum": st.column_config.SelectboxColumn("Durum", options=list(DURUMLAR), required=True),
+                    "KategoriKaynak": None,
                 },
             )
             kaydet_tiklandi = st.form_submit_button("💾 Değişiklikleri Kaydet")
         if kaydet_tiklandi:
-            edited_df = edited_df.reset_index(drop=True)
+            edited_df = elle_degisenler(edit_data, edited_df).reset_index(drop=True)
             sil_mask = edited_df["Sil"].fillna(False).astype(bool)
             if sil_mask.any():
                 st.toast(f"{int(sil_mask.sum())} kayıt silindi.", icon="🗑️")
