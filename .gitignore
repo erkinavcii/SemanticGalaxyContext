@@ -47,6 +47,9 @@ desktop.ini
 # Lint önbelleği
 .ruff_cache/
 
+# Telefonla deneme: kişisel kayıtlar, token ve önbellek (scripts/telefonla_dene.py)
+kisisel/
+
 # Mobil API: gizli anahtarlar ve önbellek (PLAN_MOBIL M3)
 .env
 deploy/.env
