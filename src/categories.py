@@ -1,13 +1,13 @@
-"""Otomatik kategori: gönderi açıklamasını örnek cümlelerle karşılaştırır (ücretli servis yok).
+"""Otomatik kategori: gönderi açıklamasını örneklerden öğrenilmiş kategorilerle eşler (ücretli servis yok).
 
-Her kategorinin Türkçe ve İngilizce örnek cümleleri ve anahtar kelimeleri vardır (`assets/kategoriler.json`).
-Puan = açıklamanın embedding'inin en yakın örneklere benzerliği + geçen anahtar kelimeler. Puan `ESIK`in
-altındaysa ya da ikinci kategoriyle arası `FARK`tan azsa kategori ATANMAZ: yanlış kategori, boş kategoriden
-daha can sıkıcıdır. "Link bio'da", "günaydın" gibi konu taşımayan metinler `konusuz` örnekleriyle elenir.
-Ölçüm: `scripts/kategori_olc.py`.
+Her kategorinin Türkçe ve İngilizce uydurma örnek açıklamaları ve anahtar kelimeleri vardır
+(`assets/kategoriler.json`). En olası kategorinin olasılığı `ESIK`in altındaysa ya da ikinciyle arası `FARK`tan
+azsa kategori ATANMAZ: yanlış kategori, boş kategoriden daha can sıkıcıdır. "Link bio'da", "günaydın" gibi konu
+taşımayan metinler de boş kalır. Ölçüm: `scripts/kategori_olc.py`.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections import Counter
@@ -24,7 +24,7 @@ _VERI = json.loads((Path(__file__).resolve().parent / "assets" / "kategoriler.js
 KATEGORILER: dict[str, list[str]] = {ad: v["ornekler"] for ad, v in _VERI["kategoriler"].items()}
 # "tarif*" bu harflerle başlayan her kelimeyi, yıldızsız yazılan yalnızca o kelimeyi (ya da emojiyi) sayar
 KELIMELER: dict[str, list[str]] = {ad: v["kelimeler"] for ad, v in _VERI["kategoriler"].items()}
-# Konu taşımayan metinler: bunlara yakın açıklamaya kategori atanmaz
+# Konu taşımayan metinler: ayrı bir sınıf olarak öğrenilir, kategori atanmaz
 KONUSUZ: list[str] = _VERI["konusuz"]
 
 _URL = re.compile(r"https?://\S+|www\.\S+")
@@ -64,11 +64,17 @@ def kelime_sayilari(metin: str) -> np.ndarray:
     return np.array([*(sum(map(geciyor, liste)) for liste in KELIMELER.values()), 0], dtype=np.float32)
 
 
-# Yöntem ve eşikler 253 uydurma açıklamayla seçildi (`ayar` kümesi); yeni açıklamalarla ölçüm: kategori_olc.py
-YAKIN_ORNEK = 3  # puan: kategorinin en yakın 3 örneğine ortalama benzerlik
-KELIME_PUANI = 0.15  # anahtar kelime varsa eklenir (1 kelime 0.15, 2 kelime 0.21, en çok 0.26)
-ESIK = 0.36
-FARK = 0.10
+# Aramanın modelinden ayrı, sınıflandırmada belirgin daha isabetli ücretsiz model (küçültülmüş sürümü ~280 MB).
+# Uydurma açıklamalarda "kategori verirse %90 doğru" sınırında 100 gönderinin yaklaşık 80'ine kategori verebildi,
+# aramanın modeli aynı örneklerle 64'üne.
+KATEGORI_REPO = "Xenova/multilingual-e5-base"
+KATEGORI_DOSYA = "onnx/model_quantized.onnx"
+ONEK = "query: "  # e5 modelleri metnin başında bunu bekler
+
+KELIME_AGIRLIGI = 0.1
+DUZENLEME = 3.0  # lojistik regresyonun C'si
+ESIK = 0.20  # en olası kategorinin olasılığı
+FARK = 0.15  # ikinciyle arasındaki en az fark
 
 
 @dataclass(frozen=True)
@@ -76,31 +82,79 @@ class Tahmin:
     kategori: str  # boşsa emin olunamadı
     puan: float
     fark: float
-    en_yakin: str  # eşik geçilmese de en yüksek puanlı kategori
+    en_yakin: str  # eşik geçilmese de en olası kategori ("" = konusuz)
+
+
+class Siniflandirici:
+    """Metin vektörü ve anahtar kelimelerden kategori olasılıkları (lojistik regresyon, numpy ağırlıkları)."""
+
+    def __init__(self, orta: np.ndarray, agirlik: np.ndarray, sabit: np.ndarray):
+        self.orta, self.agirlik, self.sabit = orta, agirlik, sabit
+
+    @staticmethod
+    def _ozellik(emb: np.ndarray, kelime: np.ndarray, orta: np.ndarray) -> np.ndarray:
+        # e5 vektörlerinin ortak yönü büyüktür; çıkarılınca kategoriler ayrışır
+        x = emb - orta
+        x = x / np.clip(np.linalg.norm(x, axis=1, keepdims=True), 1e-9, None)
+        return np.hstack([x, KELIME_AGIRLIGI * np.sqrt(np.minimum(kelime, 3))])
+
+    @classmethod
+    def egit(cls, emb: np.ndarray, kelime: np.ndarray, hedef: np.ndarray) -> Siniflandirici:
+        from sklearn.linear_model import LogisticRegression
+
+        orta = emb.mean(axis=0)
+        model = LogisticRegression(C=DUZENLEME, max_iter=500, class_weight="balanced")
+        model.fit(cls._ozellik(emb, kelime, orta), hedef)
+        return cls(orta, model.coef_, model.intercept_)
+
+    def olasilik(self, emb: np.ndarray, kelime: np.ndarray) -> np.ndarray:
+        z = self._ozellik(emb, kelime, self.orta) @ self.agirlik.T + self.sabit
+        z = np.exp(z - z.max(axis=1, keepdims=True))
+        return z / z.sum(axis=1, keepdims=True)
 
 
 class Kategorici:
-    """Örnek cümleleri bir kez encode eder, sonra açıklamaları onlarla karşılaştırır."""
+    """Örneklerle bir kez eğitilir (birkaç saniye), sonuç `cache_dir`de saklanır; model ilk kullanımda yüklenir."""
 
-    def __init__(self, encode_fn: Callable[[list[str]], np.ndarray]):
-        self._encode = encode_fn
+    def __init__(self, model_yukle: Callable[[], object], cache_dir: str | Path | None = None):
+        self._model_yukle = model_yukle
+        self._dosya = Path(cache_dir) / "kategorici.npz" if cache_dir else None
         self._adlar = [*KATEGORILER, ""]
-        self._ornek_emb: np.ndarray | None = None
+        self._model = None
+        self._siniflandirici: Siniflandirici | None = None
 
-    def _ornekler(self) -> np.ndarray:
-        if self._ornek_emb is None:
-            self._ornek_emb = self._encode([o for liste in (*KATEGORILER.values(), KONUSUZ) for o in liste])
-        return self._ornek_emb
+    def _encode(self, metinler: list[str]) -> np.ndarray:
+        if self._model is None:
+            self._model = self._model_yukle()
+        return np.asarray(self._model.encode([ONEK + m for m in metinler], normalize_embeddings=True))
 
-    def puanla(self, emb: np.ndarray) -> np.ndarray:
-        """(metin, kategori + konusuz) puan tablosu."""
-        benzerlik = emb @ self._ornekler().T
-        puanlar, bas = [], 0
-        for liste in (*KATEGORILER.values(), KONUSUZ):
-            dilim = np.sort(benzerlik[:, bas : bas + len(liste)], axis=1)
-            puanlar.append(dilim[:, -YAKIN_ORNEK:].mean(axis=1))
-            bas += len(liste)
-        return np.stack(puanlar, axis=1)
+    def ornekler(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """(vektörler, anahtar kelime sayıları, kategori numaraları)."""
+        listeler = [*KATEGORILER.values(), KONUSUZ]
+        metinler = [metin_hazirla(o) for liste in listeler for o in liste]
+        hedef = np.repeat(np.arange(len(listeler)), [len(liste) for liste in listeler])
+        return self._encode(metinler), np.stack([kelime_sayilari(m) for m in metinler]), hedef
+
+    @staticmethod
+    def _anahtar() -> str:
+        ayar = [_VERI, KATEGORI_REPO, KATEGORI_DOSYA, ONEK, KELIME_AGIRLIGI, DUZENLEME]
+        return hashlib.sha256(json.dumps(ayar, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+    def hazirla(self) -> Siniflandirici:
+        """Saklanan sonucu okur; yoksa ya da örnekler değiştiyse yeniden eğitir."""
+        if self._siniflandirici is None and self._dosya and self._dosya.exists():
+            try:
+                with np.load(self._dosya) as z:
+                    if str(z["anahtar"]) == self._anahtar():
+                        self._siniflandirici = Siniflandirici(z["orta"], z["agirlik"], z["sabit"])
+            except (OSError, ValueError, KeyError):
+                pass  # bozuk dosya: yeniden eğitilir
+        if self._siniflandirici is None:
+            s = self._siniflandirici = Siniflandirici.egit(*self.ornekler())
+            if self._dosya:
+                self._dosya.parent.mkdir(parents=True, exist_ok=True)
+                np.savez(self._dosya, anahtar=self._anahtar(), orta=s.orta, agirlik=s.agirlik, sabit=s.sabit)
+        return self._siniflandirici
 
     def tahmin(self, aciklamalar: list[str]) -> list[Tahmin]:
         metinler = [metin_hazirla(a) for a in aciklamalar]
@@ -108,14 +162,17 @@ class Kategorici:
         sonuc = [Tahmin("", 0.0, 0.0, "")] * len(metinler)
         if not dolu:
             return sonuc
-        puanlar = self.puanla(self._encode([metinler[i] for i in dolu]))
-        puanlar += KELIME_PUANI * np.sqrt(np.minimum([kelime_sayilari(metinler[i]) for i in dolu], 3))
-        for i, p in zip(dolu, puanlar):
-            ilk, ikinci = np.argsort(p)[::-1][:2]
-            ad, puan, fark = self._adlar[ilk], float(p[ilk]), float(p[ilk] - p[ikinci])
-            emin = ad and puan >= ESIK and fark >= FARK
-            sonuc[i] = Tahmin(ad if emin else "", puan, fark, ad)
+        siniflandirici = self.hazirla()
+        kelime = np.stack([kelime_sayilari(metinler[i]) for i in dolu])
+        for i, p in zip(dolu, siniflandirici.olasilik(self._encode([metinler[i] for i in dolu]), kelime)):
+            sonuc[i] = karar(p, self._adlar)
         return sonuc
+
+
+def karar(olasiliklar: np.ndarray, adlar: list[str]) -> Tahmin:
+    ilk, ikinci = np.argsort(olasiliklar)[::-1][:2]
+    ad, puan, fark = adlar[ilk], float(olasiliklar[ilk]), float(olasiliklar[ilk] - olasiliklar[ikinci])
+    return Tahmin(ad if puan >= ESIK and fark >= FARK else "", puan, fark, ad)
 
 
 # --- kayıtlardaki kategori alanı ---
