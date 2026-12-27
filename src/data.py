@@ -28,7 +28,8 @@ COLUMNS = [
 ]
 # "Bugün Hatırla" günü kullanıcının saat dilimine göre döner (sunucu UTC olabilir)
 APP_TZ = "Europe/Istanbul"
-TEXT_EXTRA_COLUMNS = ["Link", "Kaynak", "Gorsel", "EklenmeTarihi"]
+# Boş hücre CSV'den NaN okunur; hepsi boş metne çevrilir (açıklamasız kayıtlar "nan" görünmesin)
+TEXT_COLUMNS = ["Baslik", "Link", "Aciklama", "Tags", "Kaynak", "Gorsel", "EklenmeTarihi"]
 
 DEMO_DATA = {
     "Baslik": ["ElevenLabs", "Midjourney", "Notion AI", "ChatGPT", "Blender"],
@@ -67,7 +68,7 @@ def normalize_records(raw_df: pd.DataFrame) -> pd.DataFrame:
     for col in COLUMNS:
         if col not in out.columns:
             out[col] = ""
-    out[TEXT_EXTRA_COLUMNS] = out[TEXT_EXTRA_COLUMNS].fillna("").astype(str)
+    out[TEXT_COLUMNS] = out[TEXT_COLUMNS].fillna("").astype(str)
     out["Kaynak"] = [
         k or (detect_source(canonical_url(link)) if canonical_url(link) else "web")
         for k, link in zip(out["Kaynak"], out["Link"])

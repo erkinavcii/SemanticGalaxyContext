@@ -26,3 +26,17 @@ def test_csv_store_roundtrip_and_id_follows_title(tmp_path):
     df = CsvStore(str(path)).list()
     assert df.iloc[-1]["Baslik"] == "B" and df.iloc[-1]["Tags"] == "y"
     assert "id" not in open(path, encoding="utf-8").readline()
+
+
+def test_csv_store_insert_many_keeps_newlines_and_empty_description(tmp_path):
+    path = tmp_path / "yeni.csv"  # dosya yokken de çalışır
+    store = CsvStore(str(path))
+    n = store.insert_many(
+        [
+            {**REC, "Link": "https://a.com/1", "Aciklama": 'iki satır\n"tırnak", virgül 🌙'},
+            {**REC, "Link": "https://a.com/2", "Aciklama": ""},
+        ]
+    )
+    assert n == 2 and store.insert_many([]) == 0
+    df = CsvStore(str(path)).list()
+    assert df["Aciklama"].tolist() == ['iki satır\n"tırnak", virgül 🌙', ""]

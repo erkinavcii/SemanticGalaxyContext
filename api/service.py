@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from src.data import COLUMNS, build_new_record, get_unique_tags, tag_mask, today_str
-from src.duplicates import find_duplicate_link, find_similar
+from src.duplicates import find_duplicate_link, find_similar, link_key
 from src.engine import RECALL_ACTIONS, recall_updates, suggest_tags
 from src.enrich import canonical_url
 from src.galaxy_3d import prepare_galaxy_payload, render_galaxy_html
@@ -45,6 +45,7 @@ class GalaxyService:
         self._lock = threading.RLock()
         self._emb_cache: dict = {}
         self._umap_state: dict = {}
+        self._layout_stale = False
         self.df = pd.DataFrame()
         self.emb = np.empty((0, 0), dtype=np.float32)
         self.refresh()
@@ -53,11 +54,14 @@ class GalaxyService:
     def _encode(self, texts: list[str]) -> np.ndarray:
         return np.asarray(self.encoder.encode(texts, normalize_embeddings=True), dtype=np.float32)
 
-    def refresh(self, force_refit: bool = False) -> None:
+    def refresh(self, force_refit: bool = False, layout: bool = True) -> None:
+        """Kayıtları depodan yeniden okur. `layout=False`: toplu aktarımda her partide UMAP yeniden
+        kurulmasın diye 3D konumlar ertelenir; galaksi ilk istendiğinde (ya da /galaxy/refit) hesaplanır."""
         with self._lock:
             df = self.store.list()
             if df.empty:
                 self.df, self.emb = df.assign(x=[], y=[], z=[]), np.empty((0, 0), dtype=np.float32)
+                self._layout_stale = False
                 return
             texts = build_embedding_texts(df)
             emb, _ = compute_incremental_embeddings(
@@ -67,6 +71,11 @@ class GalaxyService:
                 cache_dir=self.cache_dir,
                 memory_cache=self._emb_cache,
             )
+            if not layout:
+                self.df = df.assign(x=0.0, y=0.0, z=0.0).reset_index(drop=True)
+                self.emb = emb
+                self._layout_stale = True
+                return
             keys = [make_text_key(self.model_name, t) for t in texts]
             coords, _ = project_3d_coordinates(
                 embeddings=emb,
@@ -78,6 +87,7 @@ class GalaxyService:
             df = df.copy()
             df["x"], df["y"], df["z"] = coords[:, 0], coords[:, 1], coords[:, 2]
             self.df, self.emb = df.reset_index(drop=True), emb
+            self._layout_stale = False
 
     def _pos(self, rid: str) -> int:
         matches = np.flatnonzero(self.df[ID_COLUMN].to_numpy() == rid) if not self.df.empty else []
@@ -205,9 +215,11 @@ class GalaxyService:
         kanal: str = "mobil",
     ) -> dict:
         baslik, aciklama = (baslik or "").strip(), (aciklama or "").strip()
-        if not baslik or not aciklama:
-            raise ServiceError(422, "eksik_alan", "Başlık ve açıklama zorunlu.")
         link = canonical_url(link)
+        if not baslik:
+            raise ServiceError(422, "eksik_alan", "Başlık zorunlu.")
+        if not aciklama and not link:
+            raise ServiceError(422, "eksik_alan", "Linki olmayan kayıtta açıklama zorunlu.")
         final_tags = clean_tags(tags)
         with self._lock:
             if link and not self.df.empty:
@@ -233,6 +245,44 @@ class GalaxyService:
             rid = self.store.insert(record)
             self.refresh()
             return self.record(self._pos(rid))
+
+    def add_many(self, items: list[dict], kanal: str) -> dict:
+        """Toplu içe aktarma. Kayıtlı linkler atlanır, kalanlar tek seferde yazılır.
+
+        "Çok benzer" uyarısı burada sorulmaz: kullanıcı bunları zaten kaydetmişti ve yüzlerce kayıtta tek
+        tek sorulamaz. Açıklama boş olabilir; "Bugün Hatırla" böyle kayıtlarda "Bu neydi?" diye sorar.
+        Aynı dosyayı yeniden göndermek zararsızdır (hepsi `zaten_var` döner).
+        """
+        with self._lock:
+            seen = {k for k in map(link_key, self.df["Link"].tolist()) if k} if not self.df.empty else set()
+            records, results = [], []
+            for item in items:
+                link = canonical_url(item.get("link", ""))
+                key = link_key(link)
+                baslik = " ".join(str(item.get("baslik") or "").split())
+                if not key or not baslik:
+                    results.append({"link": item.get("link", ""), "durum": "hata", "mesaj": "Link ya da başlık yok."})
+                    continue
+                if key in seen:
+                    results.append({"link": link, "durum": "zaten_var"})
+                    continue
+                seen.add(key)
+                tags = item.get("tags") or []
+                record = build_new_record(
+                    baslik,
+                    link,
+                    str(item.get("aciklama") or "").replace("\r\n", "\n").replace("\r", "\n").strip(),
+                    clean_tags(tags if isinstance(tags, str) else ", ".join(tags)),
+                    eklenme=item.get("tarih") or None,
+                )
+                record["_kanal"] = kanal
+                records.append(record)
+                results.append({"link": link, "durum": "eklendi"})
+            if records:
+                self.store.insert_many(records)
+                self.refresh(layout=False)
+            counts = {d: sum(r["durum"] == d for r in results) for d in ("eklendi", "zaten_var", "hata")}
+            return {**counts, "sonuclar": results}
 
     def update(self, rid: str, fields: dict) -> dict:
         allowed = {"baslik": "Baslik", "aciklama": "Aciklama", "tags": "Tags", "link": "Link", "durum": "Durum"}
@@ -304,6 +354,8 @@ class GalaxyService:
     def galaxy_html(self, query: str = "", include_archived: bool = False) -> str:
         query = (query or "").strip()
         with self._lock:
+            if self._layout_stale:
+                self.refresh()
             mask = self._visible(include_archived)
             positions = np.flatnonzero(mask)
             sub = self.df.iloc[positions].reset_index(drop=True) if positions.size else self.df.iloc[0:0]

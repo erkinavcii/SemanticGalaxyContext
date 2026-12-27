@@ -150,3 +150,77 @@ def test_export_csv(client):
     assert r.status_code == 200
     assert r.text.splitlines()[0].startswith("Baslik,Link,Aciklama")
     assert len(r.text.splitlines()) == 9
+
+
+def _gonderi(i, **extra):
+    return {
+        "baslik": f"Gönderi {i}",
+        "link": f"https://www.instagram.com/reel/KOD{i}/",
+        "aciklama": f"Makarna tarifi numara {i}",
+        "tags": ["Yemek"],
+        "tarih": "2024-03-05",
+        **extra,
+    }
+
+
+def _bulk(client, items, kanal="import_instagram"):
+    return client.post("/bookmarks/bulk", json={"kayitlar": items, "kanal": kanal}, headers=AUTH)
+
+
+def test_bulk_import_adds_with_date_and_skips_known_links(client):
+    r = _bulk(client, [_gonderi(1), _gonderi(2), _gonderi(1, link="https://www.instagram.com/p/KOD1/?igsh=x")])
+    assert r.status_code == 200
+    body = r.json()
+    assert (body["eklendi"], body["zaten_var"], body["hata"]) == (2, 1, 0)
+    assert [s["durum"] for s in body["sonuclar"]] == ["eklendi", "eklendi", "zaten_var"]
+
+    page = client.get("/bookmarks", headers=AUTH).json()
+    assert page["toplam"] == 10
+    top = page["kayitlar"][0]  # son gönderilen en üstte
+    assert top["baslik"] == "Gönderi 2" and top["eklenme_tarihi"] == "2024-03-05"
+    assert top["tags"] == ["yemek"] and top["kaynak"] == "instagram"
+
+    again = _bulk(client, [_gonderi(1), _gonderi(2)]).json()
+    assert (again["eklendi"], again["zaten_var"]) == (0, 2)
+    # Paylaş menüsünden tek tek eklerken de aynı gönderi yakalanır
+    single = client.post(
+        "/bookmarks",
+        json={"baslik": "x", "aciklama": "y", "link": "https://www.instagram.com/hesap/p/KOD2/"},
+        headers=AUTH,
+    )
+    assert single.status_code == 409 and single.json()["hata"] == "kopya_link"
+
+
+def test_bulk_import_is_searchable_and_galaxy_places_all(client):
+    items = [_gonderi(i) for i in range(30)]
+    assert _bulk(client, items).json()["eklendi"] == 30
+    hits = client.get("/search", params={"q": "Gönderi 7. Makarna tarifi numara 7. Etiketler: yemek"}, headers=AUTH)
+    assert hits.json()["sonuclar"][0]["baslik"] == "Gönderi 7"
+    html = client.get("/galaxy", headers=AUTH).text
+    assert html.count('"rid"') == 38
+    konum = {tuple(k["konum"]) for k in client.get("/bookmarks", headers=AUTH).json()["kayitlar"]}
+    assert len(konum) == 38  # aktarım sırasında ertelenen konumlar galaksi açılınca hesaplandı
+
+
+def test_bulk_import_without_caption_asks_what_it_was(client):
+    items = [_gonderi(i, baslik="@hesap · Instagram", aciklama="") for i in range(20)]
+    assert _bulk(client, items).json()["eklendi"] == 20
+    kayitlar = client.get("/recall/today", headers=AUTH).json()["kayitlar"]
+    assert any(k["bu_neydi"] and k["aciklama"] == "" for k in kayitlar)
+    assert client.get("/galaxy", headers=AUTH).status_code == 200
+
+
+def test_bulk_import_rejects_bad_requests(client):
+    assert _bulk(client, []).status_code == 422
+    assert _bulk(client, [_gonderi(i) for i in range(101)]).status_code == 422
+    assert _bulk(client, [_gonderi(1)], kanal="baska").status_code == 422
+    mixed = _bulk(client, [_gonderi(1, baslik="  "), _gonderi(2)]).json()
+    assert (mixed["eklendi"], mixed["hata"]) == (1, 1)
+    assert client.post("/bookmarks/bulk", json={"kayitlar": [_gonderi(3)], "kanal": "import_csv"}).status_code == 401
+
+
+def test_description_is_optional_only_with_link(client):
+    ok = client.post("/bookmarks", json={"baslik": "Reels", "aciklama": "", "link": "https://x.org/1"}, headers=AUTH)
+    assert ok.status_code == 201
+    no_link = client.post("/bookmarks", json={"baslik": "Not", "aciklama": ""}, headers=AUTH)
+    assert no_link.status_code == 422 and no_link.json()["hata"] == "eksik_alan"

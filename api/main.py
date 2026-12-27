@@ -25,6 +25,7 @@ from api.settings import Settings
 from src.enrich import BLOCKED_ERROR, enrich
 
 API_VERSION = "1.0.0"
+IMPORT_BATCH_MAX = 100
 logger = logging.getLogger("semantic_galaxy.api")
 
 
@@ -37,6 +38,19 @@ class NewBookmark(BaseModel):
     gorsel: str = Field(default="", max_length=2000)
     force: bool = False
     kanal: str = Field(default="mobil", pattern="^(mobil|mobil_paylas)$")
+
+
+class ImportItem(BaseModel):
+    baslik: str = Field(max_length=300)
+    link: str = Field(max_length=2000)
+    aciklama: str = Field(default="", max_length=5000)
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    tarih: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class ImportBatch(BaseModel):
+    kayitlar: list[ImportItem] = Field(min_length=1, max_length=IMPORT_BATCH_MAX)
+    kanal: str = Field(pattern="^(import_instagram|import_tarayici|import_csv)$")
 
 
 class BookmarkPatch(BaseModel):
@@ -148,6 +162,10 @@ def create_app(settings: Settings, service_factory=None) -> FastAPI:
             force=body.force,
             kanal=body.kanal,
         )
+
+    @app.post("/bookmarks/bulk", dependencies=auth)
+    def import_bookmarks(body: ImportBatch, svc: Svc):
+        return svc.add_many([k.model_dump() for k in body.kayitlar], kanal=body.kanal)
 
     @app.patch("/bookmarks/{rid}", dependencies=auth)
     def patch_bookmark(rid: str, body: BookmarkPatch, svc: Svc):

@@ -25,6 +25,10 @@ class Store(Protocol):
 
     def insert(self, record: dict) -> str: ...
 
+    def insert_many(self, records: list[dict]) -> int:
+        """Toplu içe aktarma: hepsini tek seferde yazar, yazılan kayıt sayısını döndürür."""
+        ...
+
     def update(self, rid: str, fields: dict) -> str:
         """Kaydı günceller ve (değişmiş olabilecek) kimliğini döndürür."""
         ...
@@ -61,6 +65,11 @@ class MemoryStore:
             self._rows[rid] = {c: record.get(c, "") for c in COLUMNS}
             return rid
 
+    def insert_many(self, records: list[dict]) -> int:
+        for rec in records:
+            self.insert(rec)
+        return len(records)
+
     def update(self, rid: str, fields: dict) -> str:
         with self._lock:
             if rid not in self._rows:
@@ -95,6 +104,14 @@ class CsvStore:
             df = pd.concat([df, pd.DataFrame([record])], ignore_index=True)
             write_records(df, self.path)
             return recall_id(record.get("Baslik", ""), record.get("Link", ""))
+
+    def insert_many(self, records: list[dict]) -> int:
+        if not records:
+            return 0
+        with self._lock:
+            df = self._read()
+            write_records(pd.concat([df, pd.DataFrame(records)], ignore_index=True), self.path)
+            return len(records)
 
     def update(self, rid: str, fields: dict) -> str:
         with self._lock:
@@ -178,13 +195,22 @@ class SupabaseStore:
         df.insert(0, ID_COLUMN, [str(r["id"]) for r in rows])
         return df.reset_index(drop=True)
 
-    def insert(self, record: dict) -> str:
+    def _payload(self, record: dict) -> dict:
         payload = _to_db(record)
         payload["kanal"] = record.get("_kanal", self.kanal)
         if not payload.get("created_at"):
             payload.pop("created_at", None)
-        data = self.client.table(self.table).insert(payload).execute().data
+        return payload
+
+    def insert(self, record: dict) -> str:
+        data = self.client.table(self.table).insert(self._payload(record)).execute().data
         return str(data[0]["id"])
+
+    def insert_many(self, records: list[dict]) -> int:
+        if not records:
+            return 0
+        rows = [self._payload(r) for r in records]
+        return len(self.client.table(self.table).insert(rows).execute().data)
 
     def update(self, rid: str, fields: dict) -> str:
         data = self.client.table(self.table).update(_to_db(fields)).eq("id", int(rid)).execute().data
