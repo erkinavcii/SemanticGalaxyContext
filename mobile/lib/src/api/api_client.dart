@@ -38,6 +38,9 @@ class ApiClient {
         e.type == DioExceptionType.connectionTimeout) {
       return ApiException('baglanti', 'Sunucuya ulaşılamadı. Adresi ve interneti kontrol et.');
     }
+    if (e.type == DioExceptionType.receiveTimeout) {
+      return ApiException('zaman_asimi', 'Sunucu cevap vermekte gecikti. Biraz sonra yeniden dene.');
+    }
     return ApiException('bilinmeyen', 'Beklenmeyen hata (${e.response?.statusCode ?? e.type.name}).',
         status: e.response?.statusCode);
   }
@@ -107,6 +110,21 @@ class ApiClient {
           'kanal': paylasimdan ? 'mobil_paylas' : 'mobil',
         }),
         (d) => Bookmark.fromJson(d as Map<String, dynamic>),
+      );
+
+  /// Toplu içe aktarma (en fazla 100 kayıt). Kayıtlı linkler atlanır; tekrar göndermek zararsızdır.
+  Future<ImportCounts> importBatch(List<Map<String, dynamic>> kayitlar, {required String kanal}) => _call(
+        () => _dio.post('/bookmarks/bulk',
+            data: {'kayitlar': kayitlar, 'kanal': kanal},
+            // İlk partide sunucu modeli belleğe yükler; yavaş bilgisayarda bir dakikayı geçebilir.
+            options: Options(receiveTimeout: const Duration(minutes: 5))),
+        (d) => ImportCounts.fromJson(d as Map<String, dynamic>),
+      );
+
+  /// 3D konumları baştan hesaplatır (yüzlerce yeni kayıttan sonra).
+  Future<void> refitGalaxy() => _call(
+        () => _dio.post('/galaxy/refit', options: Options(receiveTimeout: const Duration(minutes: 5))),
+        (_) {},
       );
 
   Future<Bookmark> update(String id, Map<String, dynamic> fields) => _call(

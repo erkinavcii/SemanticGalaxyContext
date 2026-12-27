@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import 'src/config.dart';
+import 'src/importing/bulk_import.dart';
 import 'src/notifications/daily_reminder.dart';
 import 'src/router.dart';
 import 'src/util/share_text.dart';
@@ -61,7 +62,7 @@ class _SemanticGalaxyAppState extends ConsumerState<SemanticGalaxyApp> {
     if (widget.listenToShares) _listenToShares();
   }
 
-  /// Android paylaş menüsü: başka uygulamadan gelen metindeki linkle Ekle ekranını açar.
+  /// Android paylaş menüsü: gelen metindeki linkle Ekle, gelen dosyayla toplu aktarma ekranını açar.
   void _listenToShares() {
     final sharing = ReceiveSharingIntent.instance;
     _shareSub = sharing.getMediaStream().listen(_handleShared, onError: (_) {});
@@ -72,6 +73,14 @@ class _SemanticGalaxyAppState extends ConsumerState<SemanticGalaxyApp> {
   }
 
   void _handleShared(List<SharedMediaFile> files) {
+    final documents = [for (final f in files) if (f.type == SharedMediaType.file) f.path];
+    if (documents.isNotEmpty) {
+      // Dosyalar uygulamasından paylaşılan Instagram zip'i
+      ref.read(bulkImportProvider.notifier).load(documents);
+      final router = ref.read(routerProvider);
+      if (router.routerDelegate.currentConfiguration.uri.path != '/aktar') router.push('/aktar');
+      return;
+    }
     final text = files
         .where((f) => f.type == SharedMediaType.text || f.type == SharedMediaType.url)
         .map((f) => f.path)

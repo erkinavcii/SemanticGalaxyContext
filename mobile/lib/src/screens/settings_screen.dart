@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../config.dart';
+import '../importing/bulk_import.dart';
 import '../notifications/daily_reminder.dart';
 import '../offline/add_queue.dart';
 import '../util/share_text.dart';
@@ -76,6 +77,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     showMessage(context, 'Kaydedildi');
     context.go('/');
+    // Ayar yapılmadan paylaşılan dosya bekliyorsa oradan sürdür.
+    if (ref.read(bulkImportProvider).asama != ImportStage.bos) context.push('/aktar');
   }
 
   @override
@@ -121,6 +124,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           if (_status != null) ...[const SizedBox(height: 12), Text(_status!)],
           const Divider(height: 40),
           const _ReminderSection(),
+          const Divider(height: 24),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.move_to_inbox_outlined),
+            title: const Text('Instagram\'dan aktar'),
+            subtitle: const Text('Kaydettiğin gönderileri topluca ekle'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => ref.read(configProvider).isReady
+                ? context.push('/aktar')
+                : showMessage(context, 'Önce sunucu adresini kaydet.'),
+          ),
         ]),
       ),
     );

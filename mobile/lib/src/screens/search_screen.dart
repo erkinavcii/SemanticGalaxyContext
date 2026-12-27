@@ -86,28 +86,25 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         if (tags.isNotEmpty)
           SizedBox(
             height: 48,
-            child: ListView(
+            // Toplu aktarmadan sonra onlarca etiket olabilir; yalnızca görünenler çizilir.
+            child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ChoiceChip(
-                    label: Text(filter.and ? 'VE' : 'VEYA'),
-                    selected: filter.and,
-                    onSelected: (v) => ref.read(searchFilterProvider.notifier).setAnd(v),
-                  ),
-                ),
-                for (final t in tags)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: FilterChip(
-                      label: Text(t),
-                      selected: filter.tags.contains(t),
-                      onSelected: (_) => ref.read(searchFilterProvider.notifier).toggleTag(t),
-                    ),
-                  ),
-              ],
+              itemCount: tags.length + 1,
+              itemBuilder: (context, i) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: i == 0
+                    ? ChoiceChip(
+                        label: Text(filter.and ? 'VE' : 'VEYA'),
+                        selected: filter.and,
+                        onSelected: (v) => ref.read(searchFilterProvider.notifier).setAnd(v),
+                      )
+                    : FilterChip(
+                        label: Text(tags[i - 1]),
+                        selected: filter.tags.contains(tags[i - 1]),
+                        onSelected: (_) => ref.read(searchFilterProvider.notifier).toggleTag(tags[i - 1]),
+                      ),
+              ),
             ),
           ),
         if (searching && !(results.value?.cevrimdisi ?? false))
@@ -132,7 +129,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(searchResultsProvider)),
                 )
               : page.when(
-                  data: (p) => _list(p.kayitlar, empty: 'Henüz kayıt yok. + ile ekleyebilirsin.'),
+                  data: (p) => p.kayitlar.isEmpty && filter.tags.isEmpty
+                      ? const _EmptyGalaxy()
+                      : _list(p.kayitlar, empty: 'Bu etiketle kayıt yok.'),
                   loading: () => const Center(child: CircularProgressIndicator()),
                   error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(bookmarkPageProvider)),
                 ),
@@ -155,4 +154,26 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ),
     );
   }
+}
+
+/// Hiç kayıt yokken: tek tek eklemenin yanında toplu aktarma yolu.
+class _EmptyGalaxy extends StatelessWidget {
+  const _EmptyGalaxy();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Henüz kayıt yok. + ile tek tek ekleyebilir ya da Instagram\'da kaydettiklerini '
+                'topluca getirebilirsin.', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => context.push('/aktar'),
+              icon: const Icon(Icons.move_to_inbox_outlined),
+              label: const Text('Instagram\'dan aktar'),
+            ),
+          ]),
+        ),
+      );
 }

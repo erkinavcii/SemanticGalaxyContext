@@ -74,7 +74,7 @@ class _AddScreenState extends ConsumerState<AddScreen> {
           _image = p.image;
         });
         if (!p.ok && p.error.isNotEmpty && mounted) {
-          showMessage(context, 'Önizleme alınamadı, elle doldurabilirsin.');
+          showMessage(context, 'Önizleme alınamadı. Kısa bir başlık yazman yeter.');
         }
       });
 
@@ -92,8 +92,12 @@ class _AddScreenState extends ConsumerState<AddScreen> {
   }
 
   Future<void> _save({bool force = false}) async {
-    if (_title.text.trim().isEmpty || _desc.text.trim().isEmpty) {
-      showMessage(context, 'Başlık ve açıklama gerekli.');
+    if (_title.text.trim().isEmpty) {
+      showMessage(context, 'Kısa bir başlık yaz; sonra onunla bulacaksın.');
+      return;
+    }
+    if (_desc.text.trim().isEmpty && _link.text.trim().isEmpty) {
+      showMessage(context, 'Linki olmayan kayıtta açıklama gerekli.');
       return;
     }
     setState(() => _busy = true);
@@ -189,7 +193,17 @@ class _AddScreenState extends ConsumerState<AddScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.fromShare ? 'Paylaşılanı kaydet' : 'Kayıt ekle')),
+      appBar: AppBar(
+        title: Text(widget.fromShare ? 'Paylaşılanı kaydet' : 'Kayıt ekle'),
+        actions: [
+          if (!widget.fromShare)
+            IconButton(
+              tooltip: 'Instagram\'dan toplu aktar',
+              icon: const Icon(Icons.move_to_inbox_outlined),
+              onPressed: () => context.push('/aktar'),
+            ),
+        ],
+      ),
       body: AbsorbPointer(
         absorbing: _busy,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -217,7 +231,7 @@ class _AddScreenState extends ConsumerState<AddScreen> {
             controller: _desc,
             minLines: 3,
             maxLines: 8,
-            decoration: const InputDecoration(labelText: 'Açıklama', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Açıklama (link varsa isteğe bağlı)', border: OutlineInputBorder()),
           ),
           const SizedBox(height: 12),
           TextField(

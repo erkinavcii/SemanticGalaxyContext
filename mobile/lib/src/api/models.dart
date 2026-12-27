@@ -141,6 +141,20 @@ class RecallDay {
       };
 }
 
+/// `/bookmarks/bulk` yanıtındaki sayılar.
+class ImportCounts {
+  const ImportCounts({this.eklendi = 0, this.zatenVar = 0, this.hata = 0});
+  final int eklendi;
+  final int zatenVar;
+  final int hata;
+
+  factory ImportCounts.fromJson(Map<String, dynamic> j) => ImportCounts(
+        eklendi: (j['eklendi'] ?? 0) as int,
+        zatenVar: (j['zaten_var'] ?? 0) as int,
+        hata: (j['hata'] ?? 0) as int,
+      );
+}
+
 /// `/enrich` yanıtı (src/enrich.py LinkMeta).
 class LinkPreview {
   LinkPreview({

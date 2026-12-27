@@ -7,6 +7,7 @@ import 'offline/add_queue.dart';
 import 'screens/add_screen.dart';
 import 'screens/detail_screen.dart';
 import 'screens/galaxy_screen.dart';
+import 'screens/import_screen.dart';
 import 'screens/recall_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/settings_screen.dart';
@@ -41,6 +42,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           fromShare: state.uri.queryParameters['paylas'] == '1',
         ),
       ),
+      GoRoute(path: '/aktar', builder: (_, _) => const ImportScreen()),
       GoRoute(
         path: '/kayit/:id',
         builder: (_, state) => DetailScreen(id: state.pathParameters['id']!),
