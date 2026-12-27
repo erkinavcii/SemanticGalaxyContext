@@ -1,5 +1,6 @@
 # Kategori ölçümü için UYDURMA gönderi açıklamaları (gerçek gönderi ya da kişisel veri yok).
-# Biçim: küme | kategori | açıklama      küme: ayar = eşikler bununla seçildi, test = yalnızca ölçüm
+# Biçim: küme | kategori | açıklama
+# ayar = yöntem ve eşikler bununla seçildi, test = yalnızca ölçüm (ayar bittikten sonra bir kez okunur)
 # "-" = hiçbir kategoriye girmemesi gereken metin
 ayar | Yemek | Bu makarnayı bir kere yapan bir daha vazgeçemiyor 🍝 1 paket penne, 2 diş sarımsak, bir su bardağı krema. Kaydetmeyi unutma! #tarif #kolaytarifler
 ayar | Yemek | 15 minute garlic butter shrimp 🦐 Ingredients below 👇 1 lb shrimp, 4 tbsp butter, 6 cloves garlic, lemon juice
@@ -98,159 +99,315 @@ ayar | - | Bu anı unutmamak için buraya bırakıyorum
 ayar | - | Collab with @someone, more soon
 ayar | - | Kendine inan, gerisi gelir ✨
 ayar | - | Kim katılıyor? 👇
-test | Yemek | Anneannemin mercimek köftesi 🌿 2 su bardağı kırmızı mercimek, 1 su bardağı ince bulgur, bol yeşillik. Soğuduktan sonra yoğurun yoksa eliniz yanar
-test | Yemek | Dışı çıtır içi akışkan sufle, 9 dakikadan fazla pişirme! Ölçüler ilk yorumda #çikolata
-test | Yemek | High protein chicken wrap, 45g protein and under 500 calories. Lunch sorted for the week
-test | Yemek | Ankara'da gece 2'de açık çorbacı arayanlar, konumu sabitledim. İşkembe değil kelle paça iç
-test | Yemek | You've been cooking rice wrong. Rinse it three times, then use the knuckle trick
-test | Yemek | Evde ekşi mayalı ekmek: mayayı akşam besle, sabah katla, 24 saat dolapta beklet
-test | Yemek | 3 malzemeli dondurma, makine yok! Muz, kakao, fıstık ezmesi 🍌
-test | Yemek | The best tiramisu I ever had was in a tiny place with no sign. Here's how I recreated it
-test | Gezi | Likya Yolu'nu tek başına yürüdüm: 9 gün, 140 km, çanta 11 kilo. Kamp noktalarını haritada işaretledim
-test | Gezi | Where to stay in Kyoto if it's your first time: Gion vs Kawaramachi vs near the station
-test | Gezi | Kapadokya'da balonları görmek için en iyi 3 seyir noktası, gün doğmadan orada olun
-test | Gezi | Hafta sonu kaçamağı: İstanbul'a 2 saat, göl kenarında bungalov, gecelik fiyat açıklamada değil mesajda
-test | Gezi | Packing list for two weeks in one carry-on 🎒 roll, don't fold
-test | Gezi | Interrail'e çıkacaklara: gece trenleri, rezervasyon ücretleri ve 21 günde 9 şehir rotam
-test | Gezi | This hidden waterfall is a 15 minute hike from the road and almost nobody stops here
-test | Gezi | Datça'da rüzgarsız günde sabah 7 denizi. Akşamüstü badem ağaçlarının altından yürüyüp Eski Datça'ya geçtik
-test | Spor | Şınav çekemiyorsan önce duvarda başla. 4 haftada yere inmenin yolu bu sıralama
-test | Spor | Stop doing endless cardio. Lift three times a week and walk more, here's the plan
-test | Spor | Omuz günü: yan açış 4x15, askeri pres 4x8, yüz çekişi 3x20. Ağırlığı değil hareketi düşün
-test | Spor | Marathon training week 9, long run 28k in the rain. Legs are gone 🏃
-test | Spor | Yüzmede nefes alırken başını kaldırma, yana dön. Bu tek düzeltme 50 metremi 4 saniye düşürdü
-test | Spor | Beginner yoga flow for tight hips, hold each pose for five breaths
-test | Spor | Derbi öncesi ilk 11 tahminleri, sakat oyuncular ve hakem istatistiği
-test | Spor | Halı saha akşamları için ısınma: 5 dakika yapmazsan arka adale gider
-test | Sağlık | Sabah aç karnına kahve içmek mideyi neden rahatsız eder? Diyetisyen olarak önerim yanında bir şey ye
-test | Sağlık | Burnout isn't laziness. Three questions to ask yourself before you push through again
-test | Sağlık | Bilgisayar başında sırt ağrısı çekenler ekranı göz hizasına alın, her 40 dakikada kalkın
-test | Sağlık | What happens to your blood sugar when you walk for ten minutes after dinner
-test | Sağlık | Migren atağını tetikleyen gizli etkenler: uykusuzluk, parlak ışık, öğün atlamak
-test | Sağlık | Terapiye başlamak isteyip nereden başlayacağını bilmeyenler için kısa yol haritası
-test | Sağlık | D vitamini eksikliğinde görülen belirtiler ve tahlil yaptırmadan takviye almamanın nedeni
-test | Sağlık | Breathing exercise to calm your nervous system: in for four, hold for seven, out for eight
-test | Moda ve bakım | Boyu kısa olanlar bu pantolon kesimlerinden uzak dursun, bacak boyu uzatan 4 model
-test | Moda ve bakım | Retinol 101: start twice a week, never mix it with acids on the same night
-test | Moda ve bakım | Düğün davetlisi elbise önerileri, 1000 liranın altında ve hepsi stokta
-test | Moda ve bakım | How to tie a scarf four different ways 🧣
-test | Moda ve bakım | Kıvırcık saç rutini: şampuandan önce maske, duştan sonra jel, difüzörle kurut
-test | Moda ve bakım | Thrifted this blazer for $6 and styled it for a week of office outfits
-test | Moda ve bakım | Kalıcı oje sonrası tırnaklarım kağıt gibiydi, bu bakım yağıyla iki ayda toparladı
-test | Moda ve bakım | Blush placement for your face shape, swipe to find yours
-test | Ev ve yaşam | Çekmeceleri böyle bölünce mutfakta aradığını bulmak 5 saniye. Bölücüler 1 dolarlık mağazadan
-test | Ev ve yaşam | Paint colors that make a north facing living room feel warm
-test | Ev ve yaşam | Beyaz çamaşırlar neden grileşir? Makineyi tıka basa doldurma, suyu 40 derecede tut
-test | Ev ve yaşam | Balkonda saksıda domates yetiştirme: 20 litrelik saksı, güneş ve düzenli gübre
-test | Ev ve yaşam | Before and after of our 1970s bathroom renovation, did all the tiling ourselves
-test | Ev ve yaşam | 45 metrekare evi ferah gösteren aydınlatma hataları ve çözümleri
-test | Ev ve yaşam | DIY floating nightstand with two boards and hidden brackets
-test | Ev ve yaşam | Yeni eve taşınanlar için ilk hafta alınacaklar listesi: ampul, uzatma kablosu, matkap...
-test | Yazılım ve teknoloji | Git'te yanlış commit attın, panik yok. reset, revert ve reflog farkını 1 dakikada anlat
-test | Yazılım ve teknoloji | I built a SaaS in a weekend with Next.js and a free database tier, here's the stack
-test | Yazılım ve teknoloji | Flutter'da liste kaydırırken takılıyorsa sebebi büyük ihtimal bu widget. builder kullan
-test | Yazılım ve teknoloji | This prompt turns any PDF into flashcards. Works with every chatbot I tried
-test | Yazılım ve teknoloji | Eski laptopu ev sunucusuna çevirdim: Docker, yedekleme ve reklam engelleme tek makinede
-test | Yazılım ve teknoloji | SQL joins explained with coffee cups ☕ inner, left, right, full
-test | Yazılım ve teknoloji | Kablosuz kulaklık karşılaştırması: gürültü engelleme, pil süresi ve mikrofon testi
-test | Yazılım ve teknoloji | Your Wi-Fi is slow because of the channel, not the provider. Change this router setting
-test | Sanat ve tasarım | Karakalem portrede en zor kısım gözler. Önce gölgeyi kur, detayı en sona bırak
-test | Sanat ve tasarım | Redesigning a boring food delivery app screen in Figma, auto layout tips included
-test | Sanat ve tasarım | Telefonla sinematik video: 24 kare, kilitli pozlama, yavaş yatay kaydırma
-test | Sanat ve tasarım | Linocut print from sketch to final pull, carved this over three evenings
-test | Sanat ve tasarım | Poster tasarımında boşluk kullanımı: aynı içerik, iki farklı yerleşim
-test | Sanat ve tasarım | Museum of modern art has a new room full of nothing but light, I sat there for an hour
-test | Sanat ve tasarım | Renk teorisi: tamamlayıcı renkleri birbirine eşit kullanırsan göz yorulur
-test | Sanat ve tasarım | Golden hour portraits with a single reflector, camera settings on the last slide
-test | Müzik | Sahnede tellerden biri koptu, solo'yu üç telle bitirdi 😳
-test | Müzik | How this producer flipped a 70s soul sample into the beat everyone is using
-test | Müzik | Bağlama öğrenmek isteyenlere ilk türkü: iki parmak yetiyor, notası ekte
-test | Müzik | Vocal warm ups singers do before every show, takes three minutes
-test | Müzik | Yaz festivallerinin kadrosu açıklandı, üç gün kombine biletler cuma satışta
-test | Müzik | Albums that sound even better at night with headphones on
-test | Müzik | Davul çalarken bileği serbest bırakma egzersizi, metronom 60'tan başla
-test | Müzik | He wrote this song in ten minutes and it stayed number one for nine weeks
-test | Film ve dizi | Kore dizilerine nereden başlasam diyenlere sırayla izlenecek 6 yapım
-test | Film ve dizi | The plot twist in this one had me staring at the credits for ten minutes. Streaming now
-test | Film ve dizi | Nuri Bilge Ceylan sinemasında kar neden bu kadar önemli? Üç sahne üzerinden
-test | Film ve dizi | Actors who did their own stunts and regretted it
-test | Film ve dizi | Çocukken izlediğimiz çizgi filmlerin seslendirme sanatçıları bir araya geldi
-test | Film ve dizi | Cozy movies for a rainy Sunday 🍿 add yours in the comments
-test | Film ve dizi | Mini dizi arayanlar: 4 bölüm, tek gecede biter, sonu tokat gibi
-test | Film ve dizi | Oscar shortlist is out and my favorite documentary made it
-test | Kitap | Sabahattin Ali'ye nereden başlanır? Önce öyküler, sonra romanlar diyorum
-test | Kitap | Reading 50 pages before checking my phone changed my mornings. Current read is on the table
-test | Kitap | Sahaftan 40 liraya aldığım ilk baskı ve içinden çıkan 1968 tarihli not
-test | Kitap | Five nonfiction titles that read like thrillers
-test | Kitap | Çevirisi en iyi olan yayınevleri hangileri? Rus klasikleri için karşılaştırdım
-test | Kitap | I annotate everything: my color code for tabs and margins
-test | Kitap | Bu yıl okuduğum 38 kitap arasından beni en çok sarsan üçü
-test | Kitap | Poetry collections for people who think they hate poetry
-test | Eğitim | Almanca artikelleri ezberlemeden öğrenmenin yolu: son eklere bak, -ung hep die
-test | Eğitim | How vaccines train your immune system, animated in 40 seconds
-test | Eğitim | Paragraf sorularında süre kaybetmemek için önce soru kökünü oku, sonra metni tara
-test | Eğitim | The Roman roads were built in four layers, and some still carry traffic
-test | Eğitim | Türevi hiç formül yazmadan, sadece eğim çizerek anlatıyorum
-test | Eğitim | Learn 20 Spanish verbs you'll use every single day
-test | Eğitim | Deprem nasıl oluşur, büyüklük ile şiddet arasındaki fark ne? Haritayla gösterdim
-test | Eğitim | Pomodoro didn't work for me, so I built this exam revision timetable instead
-test | İş ve para | CV'nden "takım çalışmasına yatkın" cümlesini sil, yerine rakam yaz. Örnekler kaydırmalı
-test | İş ve para | How to negotiate a higher salary without sounding ungrateful, word for word script
-test | İş ve para | Kredi kartı borcunu kapatmanın iki yöntemi: küçükten büyüğe mi, faizi yüksek olandan mı?
-test | İş ve para | Freelancers: put the deposit clause in your contract, learn from my mistake
-test | İş ve para | Emeklilik fonu seçerken yönetim ücretine bak, 20 yılda fark 3 kata çıkıyor
-test | İş ve para | My first 100 customers came from cold emails, here's the exact template
-test | İş ve para | LinkedIn profilini işe alımcı gözüyle düzelttim: başlık, özet, öne çıkanlar
-test | İş ve para | What I'd do with my first paycheck if I were 22 again
-test | Oyun | Bu bölümü geçemeyen tek ben değilmişim, boss'un ikinci fazında sola yuvarlan
-test | Oyun | Cozy farming sims for people who finished Stardew Valley twice
-test | Oyun | GTA 6 haritasıyla ilgili sızıntılar doğruysa şehir üç kat büyük
-test | Oyun | My setup tour: 1440p monitor, hall effect keyboard and a controller for racing games
-test | Oyun | FIFA'da serbest vuruşu her seferinde gole çeviren tuş kombinasyonu
-test | Oyun | Speedrunner beats the whole game in 11 minutes using one glitch
-test | Oyun | Telefonda internetsiz oynanan 6 bulmaca oyunu, reklamsız olanlar yıldızlı
-test | Oyun | The lore behind this map is darker than you think
-test | Araç | Kışın dizel aracı çalıştırırken kontağı açıp 5 saniye bekle, kızdırma bujisi ısınsın
-test | Araç | Van build day 12: insulation is in and the solar panel fits on the roof
-test | Araç | Lastik dişine bozuk para koy: kenarı görünüyorsa değiştirme zamanı
-test | Araç | The sound of a naturally aspirated V10 going through a tunnel
-test | Araç | Elektrikli araçta şarj ücretleri karşılaştırması, evde ve istasyonda 100 km kaç lira?
-test | Araç | First motorcycle under 400cc, what I wish I knew before buying
-test | Araç | Boya koruma mı seramik kaplama mı? İki yıl sonra kaputun hali
-test | Araç | How to parallel park in one move, use the mirror like this
-test | Hayvanlar | Muhabbet kuşuna konuşmayı böyle öğrettim, her gün aynı kelime aynı saatte
-test | Hayvanlar | This rescue dog waited 400 days for a family and today is the day 🥹
-test | Hayvanlar | Kediler neden kutulara girer? Sebebi sandığından daha mantıklı
-test | Hayvanlar | Octopus opens the jar from the inside in under a minute
-test | Hayvanlar | Yavru kaplumbağaların denize yürüyüşü, ışıkları kapatmak hayat kurtarıyor
-test | Hayvanlar | Golden retriever vs the vacuum cleaner, round three
-test | Hayvanlar | Kısırlaştırma sonrası ilk hafta nelere dikkat etmeli, yakalık ne zaman çıkar
-test | Hayvanlar | Horses remember faces for years, here's how researchers tested it
-test | Mizah | Diyete yarın başlıyorum diyen bünyem ve gece yarısı buzdolabı 😂
-test | Mizah | Me explaining to my cat why the rent is due 😭😭
-test | Mizah | Düğünde halaya zorla kaldırılan kuzenin yüz ifadesi 🤣
-test | Mizah | Nobody: Absolutely nobody: My dad at the airport four hours early
-test | Mizah | Dolmuşta "müsait bir yerde" diyememek 😅 sesim çıkmıyor
-test | Mizah | Accidentally said "love you" to my boss on the phone, moving countries now
-test | Mizah | Öğrenci evinde tek tabakla üç kişi doyurma taktikleri kjsdfh
-test | Mizah | He really thought he did something there 💀 wait for it
-test | - | 🔥🔥
-test | - | Kaydet lazım olur
-test | - | swipe left ➡️
-test | - | Yeni yıl herkese sağlık, huzur getirsin 🎄
-test | - | save this for later!
-test | - | Bugün biraz sessizim
-test | - | Tag your best friend
-test | - | Çekiliş! Katılmak için takip et, beğen ve iki arkadaşını etiketle 🎁
-test | - | Throwback to last summer 💛
-test | - | Sen de böyle düşünüyorsan ekle
-test | - | New post every Friday, stay tuned
-test | - | Bazı şeyler zamanla güzelleşir
-test | - | ig: ornek.hesap
-test | - | thank you for 10k 🥹
-test | - | Seninle her şey daha güzel
-test | - | Which one are you, 1 or 2?
-test | - | Herkes uyurken 🌙
-test | - | DM me "guide" and I'll send it over
-test | - | Mutlu yıllar canım kardeşim
-test | - | dreams don't work unless you do
+ayar | Yemek | Anneannemin mercimek köftesi 🌿 2 su bardağı kırmızı mercimek, 1 su bardağı ince bulgur, bol yeşillik. Soğuduktan sonra yoğurun yoksa eliniz yanar
+ayar | Yemek | Dışı çıtır içi akışkan sufle, 9 dakikadan fazla pişirme! Ölçüler ilk yorumda #çikolata
+ayar | Yemek | High protein chicken wrap, 45g protein and under 500 calories. Lunch sorted for the week
+ayar | Yemek | Ankara'da gece 2'de açık çorbacı arayanlar, konumu sabitledim. İşkembe değil kelle paça iç
+ayar | Yemek | You've been cooking rice wrong. Rinse it three times, then use the knuckle trick
+ayar | Yemek | Evde ekşi mayalı ekmek: mayayı akşam besle, sabah katla, 24 saat dolapta beklet
+ayar | Yemek | 3 malzemeli dondurma, makine yok! Muz, kakao, fıstık ezmesi 🍌
+ayar | Yemek | The best tiramisu I ever had was in a tiny place with no sign. Here's how I recreated it
+ayar | Gezi | Likya Yolu'nu tek başına yürüdüm: 9 gün, 140 km, çanta 11 kilo. Kamp noktalarını haritada işaretledim
+ayar | Gezi | Where to stay in Kyoto if it's your first time: Gion vs Kawaramachi vs near the station
+ayar | Gezi | Kapadokya'da balonları görmek için en iyi 3 seyir noktası, gün doğmadan orada olun
+ayar | Gezi | Hafta sonu kaçamağı: İstanbul'a 2 saat, göl kenarında bungalov, gecelik fiyat açıklamada değil mesajda
+ayar | Gezi | Packing list for two weeks in one carry-on 🎒 roll, don't fold
+ayar | Gezi | Interrail'e çıkacaklara: gece trenleri, rezervasyon ücretleri ve 21 günde 9 şehir rotam
+ayar | Gezi | This hidden waterfall is a 15 minute hike from the road and almost nobody stops here
+ayar | Gezi | Datça'da rüzgarsız günde sabah 7 denizi. Akşamüstü badem ağaçlarının altından yürüyüp Eski Datça'ya geçtik
+ayar | Spor | Şınav çekemiyorsan önce duvarda başla. 4 haftada yere inmenin yolu bu sıralama
+ayar | Spor | Stop doing endless cardio. Lift three times a week and walk more, here's the plan
+ayar | Spor | Omuz günü: yan açış 4x15, askeri pres 4x8, yüz çekişi 3x20. Ağırlığı değil hareketi düşün
+ayar | Spor | Marathon training week 9, long run 28k in the rain. Legs are gone 🏃
+ayar | Spor | Yüzmede nefes alırken başını kaldırma, yana dön. Bu tek düzeltme 50 metremi 4 saniye düşürdü
+ayar | Spor | Beginner yoga flow for tight hips, hold each pose for five breaths
+ayar | Spor | Derbi öncesi ilk 11 tahminleri, sakat oyuncular ve hakem istatistiği
+ayar | Spor | Halı saha akşamları için ısınma: 5 dakika yapmazsan arka adale gider
+ayar | Sağlık | Sabah aç karnına kahve içmek mideyi neden rahatsız eder? Diyetisyen olarak önerim yanında bir şey ye
+ayar | Sağlık | Burnout isn't laziness. Three questions to ask yourself before you push through again
+ayar | Sağlık | Bilgisayar başında sırt ağrısı çekenler ekranı göz hizasına alın, her 40 dakikada kalkın
+ayar | Sağlık | What happens to your blood sugar when you walk for ten minutes after dinner
+ayar | Sağlık | Migren atağını tetikleyen gizli etkenler: uykusuzluk, parlak ışık, öğün atlamak
+ayar | Sağlık | Terapiye başlamak isteyip nereden başlayacağını bilmeyenler için kısa yol haritası
+ayar | Sağlık | D vitamini eksikliğinde görülen belirtiler ve tahlil yaptırmadan takviye almamanın nedeni
+ayar | Sağlık | Breathing exercise to calm your nervous system: in for four, hold for seven, out for eight
+ayar | Moda ve bakım | Boyu kısa olanlar bu pantolon kesimlerinden uzak dursun, bacak boyu uzatan 4 model
+ayar | Moda ve bakım | Retinol 101: start twice a week, never mix it with acids on the same night
+ayar | Moda ve bakım | Düğün davetlisi elbise önerileri, 1000 liranın altında ve hepsi stokta
+ayar | Moda ve bakım | How to tie a scarf four different ways 🧣
+ayar | Moda ve bakım | Kıvırcık saç rutini: şampuandan önce maske, duştan sonra jel, difüzörle kurut
+ayar | Moda ve bakım | Thrifted this blazer for $6 and styled it for a week of office outfits
+ayar | Moda ve bakım | Kalıcı oje sonrası tırnaklarım kağıt gibiydi, bu bakım yağıyla iki ayda toparladı
+ayar | Moda ve bakım | Blush placement for your face shape, swipe to find yours
+ayar | Ev ve yaşam | Çekmeceleri böyle bölünce mutfakta aradığını bulmak 5 saniye. Bölücüler 1 dolarlık mağazadan
+ayar | Ev ve yaşam | Paint colors that make a north facing living room feel warm
+ayar | Ev ve yaşam | Beyaz çamaşırlar neden grileşir? Makineyi tıka basa doldurma, suyu 40 derecede tut
+ayar | Ev ve yaşam | Balkonda saksıda domates yetiştirme: 20 litrelik saksı, güneş ve düzenli gübre
+ayar | Ev ve yaşam | Before and after of our 1970s bathroom renovation, did all the tiling ourselves
+ayar | Ev ve yaşam | 45 metrekare evi ferah gösteren aydınlatma hataları ve çözümleri
+ayar | Ev ve yaşam | DIY floating nightstand with two boards and hidden brackets
+ayar | Ev ve yaşam | Yeni eve taşınanlar için ilk hafta alınacaklar listesi: ampul, uzatma kablosu, matkap...
+ayar | Yazılım ve teknoloji | Git'te yanlış commit attın, panik yok. reset, revert ve reflog farkını 1 dakikada anlat
+ayar | Yazılım ve teknoloji | I built a SaaS in a weekend with Next.js and a free database tier, here's the stack
+ayar | Yazılım ve teknoloji | Flutter'da liste kaydırırken takılıyorsa sebebi büyük ihtimal bu widget. builder kullan
+ayar | Yazılım ve teknoloji | This prompt turns any PDF into flashcards. Works with every chatbot I tried
+ayar | Yazılım ve teknoloji | Eski laptopu ev sunucusuna çevirdim: Docker, yedekleme ve reklam engelleme tek makinede
+ayar | Yazılım ve teknoloji | SQL joins explained with coffee cups ☕ inner, left, right, full
+ayar | Yazılım ve teknoloji | Kablosuz kulaklık karşılaştırması: gürültü engelleme, pil süresi ve mikrofon testi
+ayar | Yazılım ve teknoloji | Your Wi-Fi is slow because of the channel, not the provider. Change this router setting
+ayar | Sanat ve tasarım | Karakalem portrede en zor kısım gözler. Önce gölgeyi kur, detayı en sona bırak
+ayar | Sanat ve tasarım | Redesigning a boring food delivery app screen in Figma, auto layout tips included
+ayar | Sanat ve tasarım | Telefonla sinematik video: 24 kare, kilitli pozlama, yavaş yatay kaydırma
+ayar | Sanat ve tasarım | Linocut print from sketch to final pull, carved this over three evenings
+ayar | Sanat ve tasarım | Poster tasarımında boşluk kullanımı: aynı içerik, iki farklı yerleşim
+ayar | Sanat ve tasarım | Museum of modern art has a new room full of nothing but light, I sat there for an hour
+ayar | Sanat ve tasarım | Renk teorisi: tamamlayıcı renkleri birbirine eşit kullanırsan göz yorulur
+ayar | Sanat ve tasarım | Golden hour portraits with a single reflector, camera settings on the last slide
+ayar | Müzik | Sahnede tellerden biri koptu, solo'yu üç telle bitirdi 😳
+ayar | Müzik | How this producer flipped a 70s soul sample into the beat everyone is using
+ayar | Müzik | Bağlama öğrenmek isteyenlere ilk türkü: iki parmak yetiyor, notası ekte
+ayar | Müzik | Vocal warm ups singers do before every show, takes three minutes
+ayar | Müzik | Yaz festivallerinin kadrosu açıklandı, üç gün kombine biletler cuma satışta
+ayar | Müzik | Albums that sound even better at night with headphones on
+ayar | Müzik | Davul çalarken bileği serbest bırakma egzersizi, metronom 60'tan başla
+ayar | Müzik | He wrote this song in ten minutes and it stayed number one for nine weeks
+ayar | Film ve dizi | Kore dizilerine nereden başlasam diyenlere sırayla izlenecek 6 yapım
+ayar | Film ve dizi | The plot twist in this one had me staring at the credits for ten minutes. Streaming now
+ayar | Film ve dizi | Nuri Bilge Ceylan sinemasında kar neden bu kadar önemli? Üç sahne üzerinden
+ayar | Film ve dizi | Actors who did their own stunts and regretted it
+ayar | Film ve dizi | Çocukken izlediğimiz çizgi filmlerin seslendirme sanatçıları bir araya geldi
+ayar | Film ve dizi | Cozy movies for a rainy Sunday 🍿 add yours in the comments
+ayar | Film ve dizi | Mini dizi arayanlar: 4 bölüm, tek gecede biter, sonu tokat gibi
+ayar | Film ve dizi | Oscar shortlist is out and my favorite documentary made it
+ayar | Kitap | Sabahattin Ali'ye nereden başlanır? Önce öyküler, sonra romanlar diyorum
+ayar | Kitap | Reading 50 pages before checking my phone changed my mornings. Current read is on the table
+ayar | Kitap | Sahaftan 40 liraya aldığım ilk baskı ve içinden çıkan 1968 tarihli not
+ayar | Kitap | Five nonfiction titles that read like thrillers
+ayar | Kitap | Çevirisi en iyi olan yayınevleri hangileri? Rus klasikleri için karşılaştırdım
+ayar | Kitap | I annotate everything: my color code for tabs and margins
+ayar | Kitap | Bu yıl okuduğum 38 kitap arasından beni en çok sarsan üçü
+ayar | Kitap | Poetry collections for people who think they hate poetry
+ayar | Eğitim | Almanca artikelleri ezberlemeden öğrenmenin yolu: son eklere bak, -ung hep die
+ayar | Eğitim | How vaccines train your immune system, animated in 40 seconds
+ayar | Eğitim | Paragraf sorularında süre kaybetmemek için önce soru kökünü oku, sonra metni tara
+ayar | Eğitim | The Roman roads were built in four layers, and some still carry traffic
+ayar | Eğitim | Türevi hiç formül yazmadan, sadece eğim çizerek anlatıyorum
+ayar | Eğitim | Learn 20 Spanish verbs you'll use every single day
+ayar | Eğitim | Deprem nasıl oluşur, büyüklük ile şiddet arasındaki fark ne? Haritayla gösterdim
+ayar | Eğitim | Pomodoro didn't work for me, so I built this exam revision timetable instead
+ayar | İş ve para | CV'nden "takım çalışmasına yatkın" cümlesini sil, yerine rakam yaz. Örnekler kaydırmalı
+ayar | İş ve para | How to negotiate a higher salary without sounding ungrateful, word for word script
+ayar | İş ve para | Kredi kartı borcunu kapatmanın iki yöntemi: küçükten büyüğe mi, faizi yüksek olandan mı?
+ayar | İş ve para | Freelancers: put the deposit clause in your contract, learn from my mistake
+ayar | İş ve para | Emeklilik fonu seçerken yönetim ücretine bak, 20 yılda fark 3 kata çıkıyor
+ayar | İş ve para | My first 100 customers came from cold emails, here's the exact template
+ayar | İş ve para | LinkedIn profilini işe alımcı gözüyle düzelttim: başlık, özet, öne çıkanlar
+ayar | İş ve para | What I'd do with my first paycheck if I were 22 again
+ayar | Oyun | Bu bölümü geçemeyen tek ben değilmişim, boss'un ikinci fazında sola yuvarlan
+ayar | Oyun | Cozy farming sims for people who finished Stardew Valley twice
+ayar | Oyun | GTA 6 haritasıyla ilgili sızıntılar doğruysa şehir üç kat büyük
+ayar | Oyun | My setup tour: 1440p monitor, hall effect keyboard and a controller for racing games
+ayar | Oyun | FIFA'da serbest vuruşu her seferinde gole çeviren tuş kombinasyonu
+ayar | Oyun | Speedrunner beats the whole game in 11 minutes using one glitch
+ayar | Oyun | Telefonda internetsiz oynanan 6 bulmaca oyunu, reklamsız olanlar yıldızlı
+ayar | Oyun | The lore behind this map is darker than you think
+ayar | Araç | Kışın dizel aracı çalıştırırken kontağı açıp 5 saniye bekle, kızdırma bujisi ısınsın
+ayar | Araç | Van build day 12: insulation is in and the solar panel fits on the roof
+ayar | Araç | Lastik dişine bozuk para koy: kenarı görünüyorsa değiştirme zamanı
+ayar | Araç | The sound of a naturally aspirated V10 going through a tunnel
+ayar | Araç | Elektrikli araçta şarj ücretleri karşılaştırması, evde ve istasyonda 100 km kaç lira?
+ayar | Araç | First motorcycle under 400cc, what I wish I knew before buying
+ayar | Araç | Boya koruma mı seramik kaplama mı? İki yıl sonra kaputun hali
+ayar | Araç | How to parallel park in one move, use the mirror like this
+ayar | Hayvanlar | Muhabbet kuşuna konuşmayı böyle öğrettim, her gün aynı kelime aynı saatte
+ayar | Hayvanlar | This rescue dog waited 400 days for a family and today is the day 🥹
+ayar | Hayvanlar | Kediler neden kutulara girer? Sebebi sandığından daha mantıklı
+ayar | Hayvanlar | Octopus opens the jar from the inside in under a minute
+ayar | Hayvanlar | Yavru kaplumbağaların denize yürüyüşü, ışıkları kapatmak hayat kurtarıyor
+ayar | Hayvanlar | Golden retriever vs the vacuum cleaner, round three
+ayar | Hayvanlar | Kısırlaştırma sonrası ilk hafta nelere dikkat etmeli, yakalık ne zaman çıkar
+ayar | Hayvanlar | Horses remember faces for years, here's how researchers tested it
+ayar | Mizah | Diyete yarın başlıyorum diyen bünyem ve gece yarısı buzdolabı 😂
+ayar | Mizah | Me explaining to my cat why the rent is due 😭😭
+ayar | Mizah | Düğünde halaya zorla kaldırılan kuzenin yüz ifadesi 🤣
+ayar | Mizah | Nobody: Absolutely nobody: My dad at the airport four hours early
+ayar | Mizah | Dolmuşta "müsait bir yerde" diyememek 😅 sesim çıkmıyor
+ayar | Mizah | Accidentally said "love you" to my boss on the phone, moving countries now
+ayar | Mizah | Öğrenci evinde tek tabakla üç kişi doyurma taktikleri kjsdfh
+ayar | Mizah | He really thought he did something there 💀 wait for it
+ayar | - | 🔥🔥
+ayar | - | Kaydet lazım olur
+ayar | - | swipe left ➡️
+ayar | - | Yeni yıl herkese sağlık, huzur getirsin 🎄
+ayar | - | save this for later!
+ayar | - | Bugün biraz sessizim
+ayar | - | Tag your best friend
+ayar | - | Çekiliş! Katılmak için takip et, beğen ve iki arkadaşını etiketle 🎁
+ayar | - | Throwback to last summer 💛
+ayar | - | Sen de böyle düşünüyorsan ekle
+ayar | - | New post every Friday, stay tuned
+ayar | - | Bazı şeyler zamanla güzelleşir
+ayar | - | ig: ornek.hesap
+ayar | - | thank you for 10k 🥹
+ayar | - | Seninle her şey daha güzel
+ayar | - | Which one are you, 1 or 2?
+ayar | - | Herkes uyurken 🌙
+ayar | - | DM me "guide" and I'll send it over
+ayar | - | Mutlu yıllar canım kardeşim
+ayar | - | dreams don't work unless you do
+test | Yemek | Zeytinyağlı yaprak sarma sevenler burada mı? İç harcına kuş üzümü ve tarçın ekledim, sonuç harika 😍 #zeytinyağlı #ramazansofrası
+test | Yemek | One pan lemon chicken with potatoes. 40 minutes in the oven, zero effort. Full recipe in the comments
+test | Yemek | Künefeyi evde yapıyoruz: tel kadayıf, tuzsuz peynir ve soğuk şerbet. Bakır tava yoksa döküm de olur
+test | Yemek | Izmir'de boyoz yemeden dönmeyin, fırının önünde kuyruk var ama hızlı ilerliyor
+test | Yemek | This 5 ingredient hummus is smoother than anything from the store
+test | Yemek | Diyetteyken tatlı krizine çözüm: yulaflı muzlu kurabiye, şeker ve un yok
+test | Yemek | How to make iced matcha latte that isn't bitter
+test | Yemek | Mangalda köfte dağılmasın istiyorsan eti iki kez çektir, bir gece dinlendir
+test | Gezi | Mardin'de iki gün: ilk gün eski şehir ve Kasımiye, ikinci gün Dara ve Midyat. Kasım'da hava tam ayarında
+test | Gezi | Bali on a budget: $35 a day including a scooter and a private room
+test | Gezi | Bu adaya araba girmiyor, feribotla 25 dakika. Bisiklet kiralayıp tüm sahilleri dolaştık #bozcaada
+test | Gezi | The most beautiful train ride in Switzerland and you don't even need a reservation
+test | Gezi | Pasaport randevusundan Schengen evraklarına kadar ilk yurt dışı çıkışı için kontrol listesi
+test | Gezi | Çadırı kuracağın yeri seçerken eğime ve rüzgara bak. Yedigöller sonbahar rehberi
+test | Gezi | 5 things I wish I knew before my first trip to Japan 🇯🇵
+test | Gezi | Sabah kalabalık gelmeden Pamukkale travertenleri, giriş ücreti ve açılış saati kaydırmalıda
+test | Spor | Barfiks çekemeyenler için lastik bantla 6 haftalık plan 💪
+test | Spor | 20 minute dumbbell workout, only one pair needed. Save it for your next session
+test | Spor | Diz ağrısı olmadan squat: ayak açısı ve kalça hareketi
+test | Spor | Serbest atış çizgisinde ritmini bulmak için her gün 50 şut
+test | Spor | My first triathlon recap: the swim was chaos, the bike was a dream
+test | Spor | Pilates topuyla bel ve kalça bölgesi, haftada üç gün yeterli
+test | Spor | Voleybol milli takımımızın final setindeki o blok 🇹🇷🏐
+test | Spor | How to fix your running form in three steps, watch the elbows
+test | Sağlık | Reflü şikayeti olanlar yatmadan üç saat önce yemeyi bıraksın. Gastroenteroloji uzmanı anlatıyor
+test | Sağlık | ADHD in adults often looks like this, and no, it's not just being distracted
+test | Sağlık | Demir eksikliği neden saç döker? Hangi değere bakılmalı?
+test | Sağlık | Things your therapist wants you to know about setting boundaries with family
+test | Sağlık | Göz kuruluğu için 20-20-20 kuralı, ekrana bakan herkes yapmalı
+test | Sağlık | Can't fall asleep? Cool room, no caffeine after two, same wake up time
+test | Sağlık | Panik atak anında yanındaki kişiye ne söylemeli, ne söylememeli
+test | Sağlık | Dentist explains why your gums bleed when you floss
+test | Moda ve bakım | Kaban seçerken omuz dikişine bak. 4 model, 4 vücut tipi #kışkombinleri
+test | Moda ve bakım | The order you should apply your skincare: thinnest to thickest
+test | Moda ve bakım | Kaş alırken en sık yapılan üç hata, simetri takıntısını bırakın
+test | Moda ve bakım | Capsule wardrobe for spring, 12 pieces and 30 looks
+test | Moda ve bakım | Saç dökülmesine karşı evde biberiye suyu, iki ayda bebek saçlar geldi
+test | Moda ve bakım | Gold or silver? How to find your undertone in ten seconds
+test | Moda ve bakım | Sakal düzeltme rehberi: çene hattı, boyun çizgisi, yağ kullanımı
+test | Moda ve bakım | Wedding guest dresses under $80 that don't look cheap
+test | Ev ve yaşam | Mutfak dolaplarını sökmeden boyadık, toplam maliyet 900 lira. Zımpara şart!
+test | Ev ve yaşam | How I organized my tiny closet with three baskets and one tension rod
+test | Ev ve yaşam | Orkide neden çiçek açmaz? Saksısını değil yerini değiştir
+test | Ev ve yaşam | Bulaşık makinesi kokuyorsa filtreyi çıkar, sirkeyle boş çalıştır
+test | Ev ve yaşam | Rental friendly backsplash, peel and stick, done in one afternoon
+test | Ev ve yaşam | Paletten bahçe koltuğu yapımı, ölçüler ve kesim planı
+test | Ev ve yaşam | The one lighting mistake that makes every bedroom look like an office
+test | Ev ve yaşam | Halıdaki kahve lekesini iz bırakmadan çıkarmanın yolu
+test | Yazılım ve teknoloji | CSS grid ile üç satırda responsive kart düzeni 👩‍💻 #webgelistirme #css
+test | Yazılım ve teknoloji | Your API keys do not belong in the frontend. Here's what to do instead
+test | Yazılım ve teknoloji | Notion ve yapay zekayı birleştirip haftalık planımı otomatik hazırlatıyorum
+test | Yazılım ve teknoloji | Android'de pil neden hızlı bitiyor? Arka planda çalışan uygulamaları böyle kapat
+test | Yazılım ve teknoloji | I trained a tiny neural network from scratch in 100 lines
+test | Yazılım ve teknoloji | Yazılımcı mülakatında sorulan 5 algoritma sorusu ve çözüm mantığı
+test | Yazılım ve teknoloji | Raspberry Pi smart mirror build, parts list and code linked
+test | Yazılım ve teknoloji | Bu tabletin ekranı güzel ama kalemi ayrı satılıyor, iki haftalık kullanım sonrası yorumum
+test | Sanat ve tasarım | Guaj boya ile minik manzara kartları, 3 renk yetiyor 🎨
+test | Sanat ve tasarım | Logo redesign process from first sketch to final mark
+test | Sanat ve tasarım | Sokakta portre çekerken izin nasıl istenir, hangi lens kullanılır
+test | Sanat ve tasarım | Procreate brushes I use for every illustration
+test | Sanat ve tasarım | Ebru teknesinde lale: önce gövde, sonra yapraklar
+test | Sanat ve tasarım | This brutalist library in Mexico has no right angles
+test | Sanat ve tasarım | Punch nakışla yastık kılıfı, ip ve iğne numarası videoda
+test | Sanat ve tasarım | Smooth transition edit in CapCut, step by step
+test | Müzik | Akustik gitarla parmak çalımı, sağ el düzeni p-i-m-a
+test | Müzik | The bassline in this song is carrying the whole decade
+test | Müzik | Neşet Ertaş türkülerinin hikayeleri, bugün Zahidem
+test | Müzik | Street violinist stops the whole square with one melody 🎻
+test | Müzik | Evde ses kaydı için ucuz mikrofon ve oda düzeni, FL Studio ayarlarım
+test | Müzik | 10 songs that feel like driving at night
+test | Müzik | Harbiye'de dün geceki konserden, son şarkıda herkes ayaktaydı
+test | Müzik | How to find the key of any song by ear
+test | Film ve dizi | Zaman yolculuğu temalı 7 film, sonuncusunu kimse bilmiyor
+test | Film ve dizi | This show got cancelled after one season and I'm still not over it
+test | Film ve dizi | Yeşilçam'ın unutulmaz replikleri, hangisi hangi filmden?
+test | Film ve dizi | Every Wes Anderson frame is a painting, here's how he does it
+test | Film ve dizi | Netflix'te bu hafta: iki polisiye dizi, bir belgesel, bir komedi
+test | Film ve dizi | The villain was right the whole time. Rewatching the trilogy changed my mind
+test | Film ve dizi | Oğuz Atay uyarlaması filmin ilk fragmanı yayında
+test | Film ve dizi | Horror movies ranked from cozy to never again
+test | Kitap | Tutunamayanlar'a üç kez başladım, dördüncüde bitirdim. Nasıl okudum?
+test | Kitap | Books under 200 pages that will stay with you
+test | Kitap | Bu ay kitaplığıma eklenenler: iki öykü, bir deneme, bir polisiye 📖
+test | Kitap | Reading journal setup for the new year
+test | Kitap | Stefan Zweig'in en kısa ama en ağır kitabı hangisi?
+test | Kitap | My favorite translated fiction from Korea and Japan
+test | Kitap | Çocuğuna okuma sevgisi kazandırmak isteyenlere yaşa göre kitap listesi
+test | Kitap | The first line of this novel hooked me instantly
+test | Eğitim | Present perfect ile past simple farkı, tek tabloda #ingilizce
+test | Eğitim | Why is the sky blue? A one minute physics lesson
+test | Eğitim | TYT'de son 30 gün için konu konu tekrar planı
+test | Eğitim | The Ottoman postal system was faster than you would guess
+test | Eğitim | Periyodik tabloyu şarkıyla ezberleme, ilk 20 element
+test | Eğitim | How to write an essay introduction that isn't boring
+test | Eğitim | Yurt dışında yüksek lisans bursu: başvuru takvimi ve gerekli belgeler
+test | Eğitim | What would happen if the Earth stopped spinning for one second
+test | İş ve para | Altın mı fon mu mevduat mı? 100 bin lirayı üç farklı şekilde değerlendirdim
+test | İş ve para | Stop underpricing your services. This is how I doubled my rates
+test | İş ve para | E-ticarete başlarken yaptığım 4 hata: stok, kargo, iade, reklam
+test | İş ve para | The 3 emails I send after every job interview
+test | İş ve para | Ay sonunu getiremeyenler için zarf yöntemi, market bütçesi örneğiyle
+test | İş ve para | What a term sheet really says, explained for first time founders
+test | İş ve para | İstifa dilekçesi yazmadan önce kıdem ve ihbar haklarını öğren
+test | İş ve para | Compound interest is boring until year fifteen 📈
+test | Oyun | Yeni çıkan bağımsız oyunu 8 saatte bitirdim, bulmacaları çok zekice
+test | Oyun | Baldur's Gate 3 builds that break the early game
+test | Oyun | LoL'de orman rotası, ilk üç dakikada iki seviye önde ol
+test | Oyun | I spent 200 hours building this city in Cities Skylines
+test | Oyun | Oyun bilgisayarı toplama: 40 bin liraya 1080p ultra
+test | Oyun | Retro handhelds that play everything up to PS2
+test | Oyun | Zelda'da kaçırdığın 6 gizli mağara
+test | Oyun | Couch co-op games for couples who like to argue
+test | Araç | Kar lastiği ne zaman takılmalı, 7 derece kuralı nedir?
+test | Araç | Track day in a stock hatchback, brakes were smoking by lap five 🏁
+test | Araç | Egzozdan beyaz duman geliyorsa conta yanmış olabilir, ustaya gitmeden kontrol et
+test | Araç | Why this 20 year old sedan still sells for more than new ones
+test | Araç | Vespa ile ilk uzun yol: 300 km, iki mola, sıfır sorun
+test | Araç | Ceramic coating at home, what the detailing shops won't tell you
+test | Araç | Otomatik viteste yokuşta kalkış ve park tekniği
+test | Araç | Electric pickup towing test: the range dropped by half
+test | Hayvanlar | Kedinin kuyruğu ne anlatıyor? Dik, titreyen ve kabarık kuyruk
+test | Hayvanlar | Our foster puppy met the ocean for the first time 🐶
+test | Hayvanlar | Akvaryuma yeni balık eklerken su sıcaklığını eşitleme
+test | Hayvanlar | Crows remember who was kind to them and bring gifts
+test | Hayvanlar | Barınaktan aldığımız Karamel üç ayda böyle değişti
+test | Hayvanlar | How to trim your dog's nails without the drama
+test | Hayvanlar | Tavşan beslemek isteyenlere: havuç değil ot ağırlıklı beslenme
+test | Hayvanlar | A whale shark swam right under our boat
+test | Mizah | Annem misafir odasına girdiğimi görünce 😂😂
+test | Mizah | POV: you open the fridge for the fifth time hoping something changed 😭
+test | Mizah | Kargocu zili çalıp kaçınca ben pijamayla merdivenlerde 🤣
+test | Mizah | My dog when I say the word bath 💀
+test | Mizah | Grup ödevinde hiçbir şey yapmayıp sunumda konuşan arkadaş 😅 etiketle
+test | Mizah | me pretending to understand the wine menu lol
+test | Mizah | Sınavdan çıkıp cevapları karşılaştıran o kişi olmayın 😂
+test | Mizah | When the meeting could have been an email 🤡
+test | - | Bu şarkı bizim için ❤️
+test | - | DM'den yazabilirsiniz
+test | - | More details soon 👀
+test | - | Hoş geldin aralık
+test | - | Sizce hangisi? Yorumlarda buluşalım
+test | - | grateful for this life ✨
+test | - | Kaydetmeyi ve paylaşmayı unutma
+test | - | Full video on my channel
+test | - | İyi pazarlar 🌸
+test | - | Just us
+test | - | Herkesin bir hikayesi var
+test | - | You are stronger than you think
+test | - | Sonuna kadar izle 😮
+test | - | #reels #keşfet #viral
+test | - | Turn the sound on 🔊
+test | - | Kapıda karşılayan mutluluk
+test | - | tag someone who needs to see this
+test | - | Haftaya görüşürüz
+test | - | 2026 bize iyi gelsin
+test | - | follow @ornek.hesap for daily content

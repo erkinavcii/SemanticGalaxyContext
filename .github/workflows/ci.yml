@@ -68,16 +68,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: İmajı derle
         run: docker build -f api/Dockerfile -t semantic-galaxy-api .
-      - name: Otomatik kategori ölçümü (gerçek model, uydurma açıklamalar)
-        run: |
-          mkdir -p olcum && chmod 777 olcum
-          docker run --rm -v "$PWD":/repo -w /repo semantic-galaxy-api \
-            python scripts/kategori_olc.py --vektor olcum/vektorler.npz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kategori-vektorleri
-          path: olcum/vektorler.npz
-          retention-days: 5
       - name: Çalıştır ve uçları dene
         run: |
           docker run -d --name api -p 8000:8000 -e API_TOKEN=ci-token -e DATA_BACKEND=csv \
@@ -143,6 +133,23 @@ jobs:
       - name: Konteyner logları
         if: always()
         run: docker logs api || true
+
+  kategori:
+    name: Otomatik kategori ölçümü (gerçek model, uydurma açıklamalar)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: api/requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-onnx-${{ hashFiles('src/onnx_encoder.py') }}
+      - run: pip install -r api/requirements.txt
+      - run: python scripts/kategori_ayar.py
 
   mobile:
     name: Flutter (analyze + test + release APK)
