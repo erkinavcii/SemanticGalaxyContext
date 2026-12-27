@@ -6,6 +6,7 @@ tamamen bellekte yapılır (PLAN_MOBIL M-K8).
 """
 from __future__ import annotations
 
+import logging
 import threading
 from collections import Counter
 from pathlib import Path
@@ -34,6 +35,11 @@ from src.store import ID_COLUMN, RecordNotFound, Store
 from src.vector_store import compute_incremental_embeddings, make_text_key, project_3d_coordinates
 
 RECALL_PER_DAY = 3
+KATEGORI_UYARISI = (
+    "Kategori modeli açılamadı, gönderiler kategorisiz eklendi. Bilgisayarın interneti açıkken aynı dosyayı "
+    "yeniden seçersen kategoriler verilir."
+)
+logger = logging.getLogger("semantic_galaxy.api")
 SHORT_DESC = 20
 
 
@@ -48,7 +54,14 @@ def _not_found(rid: str) -> ServiceError:
 
 
 class GalaxyService:
-    def __init__(self, store: Store, encoder, model_name: str, cache_dir: str | Path = ".cache_api"):
+    def __init__(
+        self,
+        store: Store,
+        encoder,
+        model_name: str,
+        cache_dir: str | Path = ".cache_api",
+        kategorici: Kategorici | None = None,
+    ):
         self.store = store
         self.encoder = encoder
         self.model_name = model_name
@@ -57,7 +70,7 @@ class GalaxyService:
         self._emb_cache: dict = {}
         self._umap_state: dict = {}
         self._layout_stale = False
-        self._kategorici = Kategorici(self._encode)
+        self.kategorici = kategorici
         self.df = pd.DataFrame()
         self.emb = np.empty((0, 0), dtype=np.float32)
         self.refresh()
@@ -318,7 +331,7 @@ class GalaxyService:
                 record["Kategori"] = kategori
                 records.append(record)
                 results.append({"link": link, "durum": "eklendi"})
-            self._kategorile([*records, *bos_kategorili.values()], bilinen)
+            uyari = self._kategorile([*records, *bos_kategorili.values()], bilinen)
             dolan = {
                 rid: {k: v[k] for k in ("Kategori", "KategoriKaynak")}
                 for rid, v in bos_kategorili.items()
@@ -337,17 +350,30 @@ class GalaxyService:
                 **counts,
                 "kategori_verilen": len(dolan),
                 "kategoriler": dict(Counter(gruplar(islenen).tolist())),
+                "kategori_uyari": uyari,
                 "sonuclar": results,
             }
 
-    def _kategorile(self, records: list[dict], bilinen: list[str]) -> None:
-        """Kategorisi boş kayıtlara açıklamadan kategori verir (emin değilse boş bırakır)."""
+    def _kategorile(self, records: list[dict], bilinen: list[str]) -> str:
+        """Kategorisi boş kayıtlara açıklamadan kategori verir (emin değilse boş bırakır).
+
+        Kategori modeli açılamazsa aktarma durmaz: kayıtlar kategorisiz yazılır ve nedeni döndürülür. Aynı dosya
+        sonra yeniden aktarılınca boş kategoriler dolar.
+        """
         for r in records:
             r["KategoriKaynak"] = KAYNAK_KOLEKSIYON if r["Kategori"] else ""
         bos = [r for r in records if not r["Kategori"]]
-        for r, tahmin in zip(bos, self._kategorici.tahmin([str(r["Aciklama"]) for r in bos])):
+        if not bos or self.kategorici is None:
+            return ""
+        try:
+            tahminler = self.kategorici.tahmin([str(r["Aciklama"]) for r in bos])
+        except Exception:
+            logger.exception("Kategori modeli kullanılamadı")
+            return KATEGORI_UYARISI
+        for r, tahmin in zip(bos, tahminler):
             if tahmin.kategori:
                 r.update(Kategori=temiz_kategori(tahmin.kategori, bilinen), KategoriKaynak=KAYNAK_OTO)
+        return ""
 
     def update(self, rid: str, fields: dict) -> dict:
         allowed = {"baslik": "Baslik", "aciklama": "Aciklama", "tags": "Tags", "link": "Link", "durum": "Durum"}

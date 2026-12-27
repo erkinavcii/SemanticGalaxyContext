@@ -1,0 +1,160 @@
+# Kategori ölçümü için UYDURMA gönderi açıklamaları (gerçek gönderi ya da kişisel veri yok).
+# Biçim: kategori | açıklama   ("-" = hiçbir kategoriye girmemesi gereken metin)
+# Örnekler, kelimeler ve eşikler belirlendikten sonra yazıldı. Bunlara bakarak ayar yapılmaz; ayar yapılırsa
+# buradakiler src/assets/kategoriler.json'a örnek olarak taşınır ve yerine yeni açıklamalar yazılır.
+Yemek | Mercimek çorbasına naneli yağ gezdirmeden servis etmeyin lütfen
+Yemek | I made the viral cucumber salad so you don't have to wonder
+Yemek | Van'da otlu peynir ve murtuğa ile güne başlamak
+Yemek | Lunchbox idea #14: pesto gnocchi and cherry tomatoes
+Yemek | Tavada katlama ayranlı gözleme, oklava yok, telaş yok
+Yemek | this is how my grandmother braided the challah every friday
+Yemek | İki kişilik romantik akşam: mantarlı risotto, üstüne trüf yağı #evyemekleri
+Yemek | air fryer donuts from biscuit dough, 6 minutes
+Gezi | Gökçeada'da gün batımını bu tepeden izleyin, yanınıza rüzgarlık alın
+Gezi | Hidden courtyards in Marrakech you walk past without noticing
+Gezi | Balkan turu maliyeti: 6 ülke, 14 gün, otobüs ve pansiyon
+Gezi | what 48 hours in Copenhagen looks like in january
+Gezi | Yedi göl arasında çadırsız bir gece, uyku tulumu yetti
+Gezi | the overnight bus was 11 dollars and honestly fine
+Gezi | Sapanca'da göl manzaralı ağaç ev, hafta içi daha uygun
+Gezi | A slow week in Puglia with kids and no plan
+Spor | Romanian deadlift ile klasik arasındaki fark tek kelimeyle: diz
+Spor | Ice bath after leg day, yes or no?
+Spor | Kaptan bileğini burktu, on dakika sonra sahaya döndü ve maçı aldı
+Spor | Your lats aren't growing because you pull with your arms
+Spor | Evde sandalye ile yapılabilecek 6 hareket, yaşlılar için de uygun
+Spor | half marathon in the snow, 1:52, never again (until next year)
+Spor | Badmintonda smaç için bilek nasıl kullanılır #badminton
+Spor | She stuck the landing and the whole gym went silent
+Sağlık | Varis çorabı kimler için, günde kaç saat giyilmeli
+Sağlık | What I wish people knew about living with chronic migraine
+Sağlık | Lens kullananların en sık yaptığı hijyen hataları
+Sağlık | grounding exercise for when your thoughts won't slow down
+Sağlık | Mide yanmasına süt içmek neden işe yaramıyor
+Sağlık | Three questions to ask before starting any medication
+Sağlık | Ergenlerde sosyal kaygı nasıl fark edilir, uzman psikolog yanıtlıyor
+Sağlık | How long does a concussion actually take to heal
+Moda ve bakım | Gömlek yakası kravatsız nasıl durmalı, iki düğme kuralı
+Moda ve bakım | the slip skirt works in every season, here's proof
+Moda ve bakım | Nemlendiriciyi cilt kuruyken sürmek boşa gidiyor
+Moda ve bakım | copper balayage on dark hair, no bleach
+Moda ve bakım | Kına gecesi için bindallı yerine modern seçenekler
+Moda ve bakım | I tried the 4 dollar concealer everyone is talking about
+Moda ve bakım | Kot ceketin altına giyilmemesi gereken tek şey
+Moda ve bakım | press on nails that lasted 16 days
+Ev ve yaşam | Çift kişilik nevresimi iki dakikada takma yöntemi
+Ev ve yaşam | We turned a hallway nook into a tiny home office
+Ev ve yaşam | Aşk merdiveni ve paşa kılıcı aynı saksıda olur mu
+Ev ve yaşam | hardwood under the carpet!! tearing it all out this weekend
+Ev ve yaşam | Mutfak tezgahında mermer mi kuvars mı, beş yıl sonra
+Ev ve yaşam | the vinegar trick for cloudy glasses
+Ev ve yaşam | Priz yetmeyen eski evde güvenli çözüm ne
+Ev ve yaşam | how to style open shelves without it looking messy
+Yazılım ve teknoloji | Terminalde kaybolanlar için on komut, kaydet lazım olur
+Yazılım ve teknoloji | why your docker image is 2GB and how to get it to 80MB
+Yazılım ve teknoloji | Google'ın yeni yapay zekası fotoğraftaki yazıyı anında çeviriyor
+Yazılım ve teknoloji | I replaced 400 lines with one database constraint
+Yazılım ve teknoloji | Powerbank alırken üstündeki mAh değerine kanmayın
+Yazılım ve teknoloji | this shortcut on mac changed how I take screenshots
+Yazılım ve teknoloji | İlk açık kaynak katkım kabul edildi, tek satırdı ama olsun
+Yazılım ve teknoloji | ESP32 e-paper weather station, battery lasts four months
+Sanat ve tasarım | Kumaş üstüne serigrafi, evde çerçeve yapımı dahil
+Sanat ve tasarım | negative space: draw what isn't there
+Sanat ve tasarım | Vitray lamba, camları kesmek üç gün sürdü
+Sanat ve tasarım | before/after of a restaurant menu I redesigned for free
+Sanat ve tasarım | Macro shots of frost with a cheap extension tube
+Sanat ve tasarım | Sinan'ın kubbeyi taşıttığı gizli kemerler
+Sanat ve tasarım | needle felting a tiny fox, 5 hours in 30 seconds
+Sanat ve tasarım | Drone çekimlerinde yavaş dönüş ve altın saat
+Müzik | Ney üflerken ilk ayda ses çıkmaması normal
+Müzik | The harmony in the second verse, listen with headphones
+Müzik | Anadolu rock denince akla gelen beş plak
+Müzik | tuning a piano that hasn't been touched since 1994
+Müzik | Sahneye çıkmadan 10 dakika önce kulisteki halimiz, sonra ışıklar
+Müzik | jazz standards every beginner sax player should know
+Müzik | Bu ninniyi dört farklı dilde söyledik
+Müzik | when the strings come in at 2:14 😭
+Film ve dizi | Bir oyuncunun gözleriyle oynadığı en iyi üç sahne
+Film ve dizi | movies that feel like a warm october evening
+Film ve dizi | Dizinin finalini beğenmeyenler, yazar aslında şunu istemiş
+Film ve dizi | they filmed the whole chase without CGI
+Film ve dizi | Festivalden ödülle dönen yerli yapım bu cuma vizyonda
+Film ve dizi | if you liked Severance, start this one tonight
+Film ve dizi | Kült olmuş bilim kurgu serisine hangi sırayla başlanır
+Film ve dizi | the monologue that won him the part
+Kitap | Sait Faik okurken Burgazada'yı görür gibi oluyorsunuz
+Kitap | current TBR and it's getting out of control
+Kitap | Üç cilt, 1400 sayfa, tek kış
+Kitap | A love letter to small independent bookshops
+Kitap | Hediye edilecek kitap arayanlara, okumayan birine bile olur
+Kitap | dual timeline novels that actually work
+Kitap | İlk baskısı toplatılan romanın hikayesi
+Kitap | tabbing my favorite quotes as I go
+Eğitim | İtalyanca sayılar, 1'den 100'e iki dakikada
+Eğitim | the reason we have leap years, in under a minute
+Eğitim | Hititler ve Mısır arasındaki ilk yazılı antlaşma
+Eğitim | how to read a research paper without falling asleep
+Eğitim | AYT edebiyat için dönemler ve sanatçılar tablosu
+Eğitim | your vs you're, once and for all
+Eğitim | Elektrik devresinde paralel bağlama, ampullerle deney
+Eğitim | What happens inside a star when it dies
+İş ve para | Freelance çalışanlar için BES mi eurobond mu
+İş ve para | the LinkedIn message that got me three interviews
+İş ve para | Dükkan devralmadan önce sorulacak 9 soru
+İş ve para | I tracked every expense for a year, here's what shocked me
+İş ve para | İşten çıkarıldım, ilk hafta yaptıklarım
+İş ve para | how a bakery made 40% more by removing items
+İş ve para | Çeyrek altın mı gram altın mı, makas farkına dikkat
+İş ve para | nobody will fund your idea, they fund traction
+Oyun | Souls oyunlarında kalkanı bırakınca her şey değişti
+Oyun | co-op puzzle game that ended our friendship for a day
+Oyun | Football Manager'da alt ligden şampiyonluğa, sezon 7
+Oyun | the pixel art in this demo is unreal
+Oyun | Steam Deck'te emülatör kurulumu, adım adım
+Oyun | hitting diamond after 3 years in gold 😤
+Oyun | Kart oyunu destesi kurarken yapılan klasik hata
+Oyun | someone built a working computer inside this sandbox game
+Araç | Cam filmi yasal sınırı kaç, cezası ne kadar
+Araç | swapping an electric motor into a classic mini
+Araç | Rölantide titreme varsa önce bujilere bakın
+Araç | Best first cars for new drivers under 5k
+Araç | Dağ yolunda inişte motor freni nasıl kullanılır
+Araç | the interior of this 1967 wagon is all original
+Araç | Motorda artçı taşımanın üç kuralı
+Araç | winter camping in the back of my subaru, heater on
+Hayvanlar | Kedim suyu bardaktan içiyor, mama kabındakine bakmıyor bile
+Hayvanlar | lost dog reunited after two years, she knew instantly
+Hayvanlar | Leylekler göçe başladı, gökyüzü doldu
+Hayvanlar | how beavers changed this whole valley
+Hayvanlar | Golden cinsi alacaklara dürüst bir uyarı
+Hayvanlar | gecko licking its own eyeball, you're welcome
+Hayvanlar | Yaralı kerkenezi doğaya geri bıraktık
+Hayvanlar | hairball season, brush them daily
+Mizah | Annemin "sen bilirsin" demesi ve ardından gelen sessizlik 😂
+Mizah | me calculating if I can nap for 11 minutes 💀
+Mizah | Uzaktan eğitimde kamerayı yanlışlıkla açtığım an 🤣
+Mizah | my cat walked across the keyboard and got the job 😂
+Mizah | Eltilerin mutfakta birbirine "ben yaparım" savaşı 😅
+Mizah | pov your uber driver takes one wrong turn lol
+Mizah | Kombiyi açtım diyen babanın faturayla imtihanı 😭
+Mizah | the way I ran when they said free food 🤣
+- | Az kaldı
+- | save & share
+- | Gününüz aydın olsun ☀️
+- | who's coming with me?
+- | Bu kare bana çok şey anlatıyor
+- | big news on monday
+- | İyi ki doğdun babam
+- | link'te
+- | felt cute might delete later
+- | Hepinize iyi akşamlar
+- | part 4 👇
+- | Seni seviyoruz ailemiz
+- | can't wait to share this with you
+- | Hafta sonu modu
+- | new week, same goals
+- | İyi haberler var
+- | comment "yes" for the full guide
+- | Kalbim burada kaldı
+- | this made my day
+- | Bol şans herkese 🍀

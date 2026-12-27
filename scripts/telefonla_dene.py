@@ -77,6 +77,13 @@ def main() -> int:
         print("Model hazırlanıyor (ilk seferde yaklaşık 470 MB iner)...", flush=True)
         settings = Settings.from_env()
         service = settings.build_service()
+        print("Kategori modeli hazırlanıyor (ilk seferde yaklaşık 280 MB iner)...", flush=True)
+        try:
+            service.kategorici.hazirla()
+        except ImportError:
+            raise
+        except Exception as e:  # inmezse aktarma yine çalışır, yalnızca kategoriler boş kalır
+            print(f"  Hazırlanamadı ({type(e).__name__}). Aktarma çalışır, kategoriler boş kalır.")
     except ImportError as e:
         print(f"Eksik paket: {e.name}. Önce şunu çalıştır:\n  python -m pip install -r api/requirements.txt")
         return 1

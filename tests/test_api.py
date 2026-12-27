@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from api.main import create_app  # noqa: E402
 from api.service import GalaxyService  # noqa: E402
 from api.settings import Settings  # noqa: E402
-from src.categories import KATEGORILER  # noqa: E402
+from src.categories import Tahmin  # noqa: E402
 from src.store import MemoryStore  # noqa: E402
 
 TOKEN = "test-token"
@@ -228,27 +228,29 @@ def test_description_is_optional_only_with_link(client):
 
 
 # --- kategoriler ---
-class KonuEncoder(HashEncoder):
-    """Örnek cümlelere ve belirli kelimelere konu verir, gerisi HashEncoder."""
+class SahteKategorici:
+    """Açıklamada geçen kelimeye göre kategori verir; `bozuk` ise model inmemiş gibi davranır."""
 
     KELIME = {"makarna": "Yemek", "koy": "Gezi"}
+    bozuk = False
 
-    def encode(self, texts, normalize_embeddings=True, **kwargs):
-        out = super().encode(texts)
-        ornek = {o: ad for ad, liste in KATEGORILER.items() for o in liste}
-        for i, t in enumerate(texts):
-            ad = ornek.get(t) or next((k for s, k in self.KELIME.items() if s in t.lower()), None)
-            if ad:
-                eksen = np.zeros(384, dtype=np.float32)
-                eksen[list(KATEGORILER).index(ad)] = 1.0
-                out[i] = eksen
-        return out
+    def tahmin(self, aciklamalar):
+        if self.bozuk:
+            raise OSError("model yok")
+        adlar = [next((k for s, k in self.KELIME.items() if s in a.lower()), "") for a in aciklamalar]
+        return [Tahmin(ad, 0.9, 0.5, ad) for ad in adlar]
 
 
 @pytest.fixture
-def kategorili(tmp_path):
-    store = MemoryStore(SEED)
-    service = GalaxyService(store, KonuEncoder(), "konu-test", cache_dir=tmp_path)
+def kategorici():
+    return SahteKategorici()
+
+
+@pytest.fixture
+def kategorili(tmp_path, kategorici):
+    service = GalaxyService(
+        MemoryStore(SEED), HashEncoder(), "hash-test", cache_dir=tmp_path, kategorici=kategorici
+    )
     return TestClient(create_app(Settings(api_token=TOKEN), service_factory=lambda: service))
 
 
@@ -331,3 +333,15 @@ def test_reimport_fills_only_empty_categories(kategorili):
 def test_collection_spelling_wins_over_automatic_name(kategorili):
     _bulk(kategorili, [_gonderi(1), _gonderi(2, kategori="yemek")])
     assert {k["ad"]: k["adet"] for k in _liste(kategorili)["kategoriler"]}["yemek"] == 2
+
+
+def test_import_continues_when_category_model_is_missing(kategorili, kategorici):
+    kategorici.bozuk = True
+    body = _bulk(kategorili, [_gonderi(1), _gonderi(2, kategori="Tariflerim")]).json()
+    assert body["eklendi"] == 2 and "kategorisiz eklendi" in body["kategori_uyari"]
+    assert [_by_title(kategorili)[f"Gönderi {i}"]["kategori"] for i in (1, 2)] == ["", "Tariflerim"]
+    # Model geri gelince aynı dosya boş kategorileri doldurur
+    kategorici.bozuk = False
+    body = _bulk(kategorili, [_gonderi(1), _gonderi(2, kategori="Tariflerim")]).json()
+    assert (body["eklendi"], body["kategori_verilen"], body["kategori_uyari"]) == (0, 1, "")
+    assert _by_title(kategorili)["Gönderi 1"]["kategori"] == "Yemek"

@@ -17,7 +17,7 @@ COPY src/ src/
 COPY api/ api/
 
 # Model imaj derlenirken indirilir; konteyner açılışta ağa çıkmaz.
-RUN python -c "from src.onnx_encoder import download_model_files; print(download_model_files())"
+RUN python -c "from src.onnx_encoder import download_model_files as d; from src.categories import KATEGORI_REPO, KATEGORI_DOSYA; print(d(), d(KATEGORI_REPO, KATEGORI_DOSYA))"
 
 RUN useradd --create-home --uid 10001 galaxy \
     && mkdir -p /data/cache \

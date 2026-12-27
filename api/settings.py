@@ -78,8 +78,21 @@ class Settings:
         )
         return enc, oe.ONNX_MODEL_NAME
 
+    def build_kategorici(self):
+        """Toplu aktarımda açıklamadan kategori bulan ayrı model; ilk aktarımda yüklenir."""
+        from src.categories import KATEGORI_DOSYA, KATEGORI_REPO, Kategorici
+        from src.onnx_encoder import OnnxEncoder
+
+        return Kategorici(lambda: OnnxEncoder.from_hub(KATEGORI_REPO, KATEGORI_DOSYA), cache_dir=self.cache_dir)
+
     def build_service(self):
         from api.service import GalaxyService
 
         encoder, model_name = self.build_encoder()
-        return GalaxyService(self.build_store(), encoder, model_name, cache_dir=self.cache_dir)
+        return GalaxyService(
+            self.build_store(),
+            encoder,
+            model_name,
+            cache_dir=self.cache_dir,
+            kategorici=self.build_kategorici(),
+        )
