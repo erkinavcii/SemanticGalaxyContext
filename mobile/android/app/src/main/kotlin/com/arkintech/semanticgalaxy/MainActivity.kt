@@ -1,4 +1,4 @@
-package com.erkinavcii.semantic_galaxy
+package com.arkintech.semanticgalaxy
 
 import io.flutter.embedding.android.FlutterActivity
 

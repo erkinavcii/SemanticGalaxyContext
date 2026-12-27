@@ -246,8 +246,8 @@ kayıt sayısı son fit'ten %20 fazla değiştiyse gece UMAP yeniden fit.
 
 ### M4 — Flutter uygulama (2–2,5 gün)
 
-**M4.1 Proje kurulumu**: `mobile/` — Flutter stable, paket adı `com.<studio>.semanticgalaxy` (stüdyo adı
-belli olunca kesinleşir). Paketler: `dio`, `flutter_riverpod`, `go_router`, `flutter_secure_storage`,
+**M4.1 Proje kurulumu**: `mobile/` — Flutter stable, paket adı `com.arkintech.semanticgalaxy`
+(kalıcı). Paketler: `dio`, `flutter_riverpod`, `go_router`, `flutter_secure_storage`,
 `webview_flutter`, `receive_sharing_intent`, `url_launcher`, `cached_network_image`,
 `flutter_local_notifications`, `shared_preferences`. Koyu tema, demo renkleri (`#0E1117`, `#ff4b4b`).
 

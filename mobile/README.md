@@ -79,7 +79,9 @@ flutter run                      # bağlı telefon ya da emülatör
 Emülatörden bilgisayardaki API'ye: adres `http://10.0.2.2:8000` (http yalnızca yerel ağ adreslerinde kabul edilir).
 Yerel API: repo kökünde `API_TOKEN=deneme DATA_BACKEND=csv uvicorn api.main:app --port 8000`.
 
+Uygulama kimliği Android ve iOS'ta `com.arkintech.semanticgalaxy`. Mağazaya ilk yüklemeden sonra değişmez;
+yazılı olduğu dosyaları `test/app_identity_test.dart` karşılaştırır.
+
 ## Açık işler
 
-- Paket adı geçici: `com.erkinavcii.semantic_galaxy` (stüdyo adı belli olunca değişecek)
 - Sürüm imzası ve Play yüklemesi (M5) *(proje sahibi)*
