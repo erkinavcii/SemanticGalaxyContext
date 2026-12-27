@@ -135,7 +135,7 @@ jobs:
         run: docker logs api || true
 
   mobile:
-    name: Flutter (analyze + test + debug APK)
+    name: Flutter (analyze + test + release APK)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -154,4 +154,5 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --debug
+      # Telefona kurulan sürüm bu: R8 küçültmesi eklentileri bozarsa burada görünür
+      - run: flutter build apk --release
